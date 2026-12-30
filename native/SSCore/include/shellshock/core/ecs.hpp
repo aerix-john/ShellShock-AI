@@ -104,7 +104,7 @@ private:
             }
         }
 
-        std::vector<std::uint32_t> sparse_;
+        std::vector<std::size_t> sparse_;
         std::vector<std::uint32_t> dense_entities_;
         std::vector<Component> dense_components_;
     };
