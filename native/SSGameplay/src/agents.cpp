@@ -297,10 +297,20 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     const float speed_error = target_speed - forward_speed;
     const float throttle = std::clamp(
         speed_error * tuning_.throttle_gain, 0.0F, 1.0F);
-    const float brake = std::clamp(
+    float brake = std::clamp(
         (-speed_error - tuning_.overspeed_tolerance) * 0.25F,
         0.0F,
         1.0F);
+    if (!signal_green) {
+        const float signal_overspeed = forward_speed - target_speed;
+        brake = std::clamp(
+            signal_overspeed * 0.6F,
+            0.0F,
+            1.0F);
+        if (target_speed <= 0.1F && forward_speed > 0.05F) {
+            brake = 1.0F;
+        }
+    }
     const float steering = std::clamp(
         lateral_error * tuning_.steering_gain,
         -1.0F,

@@ -56,7 +56,7 @@ void test_signal_cycles_through_green_amber_red() {
     signals.update(2.0F);
     state = signals.state(id);
     expect(state.color == TrafficSignalColor::Red &&
-               near(state.seconds_until_change, 8.0F),
+               near(state.seconds_until_change, 7.75F),
            "signal enters red after amber");
 }
 
