@@ -12,3 +12,8 @@ add_executable(shellshock_flight_tests flight_tests.cpp)
 target_link_libraries(shellshock_flight_tests PRIVATE ShellShock::Flight)
 ss_configure_target(shellshock_flight_tests)
 add_test(NAME shellshock_flight_tests COMMAND shellshock_flight_tests)
+
+add_executable(shellshock_arena_tests arena_tests.cpp)
+target_link_libraries(shellshock_arena_tests PRIVATE ShellShock::Arena)
+ss_configure_target(shellshock_arena_tests)
+add_test(NAME shellshock_arena_tests COMMAND shellshock_arena_tests)
