@@ -12,6 +12,7 @@ namespace {
 
 using shellshock::renderer::Color4f;
 using shellshock::renderer::Texture2D;
+using shellshock::renderer::TextureAddressMode;
 using shellshock::renderer::TextureSemantic;
 
 void expect(bool condition, std::string_view message) {
