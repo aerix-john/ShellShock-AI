@@ -87,3 +87,8 @@ add_executable(shellshock_camera_tests third_person_camera_tests.cpp)
 target_link_libraries(shellshock_camera_tests PRIVATE ShellShock::Gameplay)
 ss_configure_target(shellshock_camera_tests)
 add_test(NAME shellshock_camera_tests COMMAND shellshock_camera_tests)
+
+add_executable(shellshock_vehicle_seat_tests vehicle_seat_tests.cpp)
+target_link_libraries(shellshock_vehicle_seat_tests PRIVATE ShellShock::Gameplay)
+ss_configure_target(shellshock_vehicle_seat_tests)
+add_test(NAME shellshock_vehicle_seat_tests COMMAND shellshock_vehicle_seat_tests)
