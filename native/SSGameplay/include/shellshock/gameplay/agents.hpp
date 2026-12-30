@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shellshock/gameplay/vehicle_controller.hpp"
+#include "shellshock/world/traffic_signals.hpp"
 
 #include <cstddef>
 #include <vector>
@@ -11,6 +12,7 @@ struct RouteWaypoint final {
     geometry::Vec3 position{};
     float arrival_radius{1.0F};
     float dwell_seconds{0.0F};
+    world::TrafficSignalId traffic_signal_id{0U};
 };
 
 enum class AgentState {
@@ -74,6 +76,9 @@ public:
         TrafficTuning tuning = {});
 
     void update(float fixed_delta_seconds);
+    void set_signal_network(const world::TrafficSignalNetwork& signals) noexcept {
+        signals_ = &signals;
+    }
 
     [[nodiscard]] AgentState state() const noexcept { return state_; }
     [[nodiscard]] std::size_t waypoint_index() const noexcept { return waypoint_index_; }
@@ -88,6 +93,7 @@ private:
     bool loop_;
     TrafficTuning tuning_;
     ArcadeVehicleController vehicle_;
+    const world::TrafficSignalNetwork* signals_{nullptr};
     std::size_t waypoint_index_{0U};
     float wait_remaining_{0.0F};
     AgentState state_{AgentState::FollowingRoute};

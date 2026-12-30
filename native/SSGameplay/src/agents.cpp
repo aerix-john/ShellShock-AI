@@ -227,7 +227,19 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     const geometry::Vec3 to_waypoint =
         horizontal(waypoint.position - body.position());
     const float distance = to_waypoint.length();
-    if (distance <= waypoint.arrival_radius) {
+
+    bool signal_green = true;
+    if (waypoint.traffic_signal_id != 0U) {
+        if (signals_ == nullptr) {
+            throw std::logic_error(
+                "Traffic route references a signal but no signal network was assigned");
+        }
+        signal_green =
+            signals_->state(waypoint.traffic_signal_id).color ==
+            world::TrafficSignalColor::Green;
+    }
+
+    if (distance <= waypoint.arrival_radius && signal_green) {
         if (waypoint.dwell_seconds > 0.0F) {
             wait_remaining_ = waypoint.dwell_seconds;
             state_ = AgentState::WaitingAtWaypoint;
@@ -244,11 +256,14 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     const auto& target = route_[waypoint_index_];
     const geometry::Vec3 target_offset =
         horizontal(target.position - body.position());
-    if (target_offset.length() <= 1.0e-6F) {
+    const float target_distance = target_offset.length();
+    if (target_distance <= 1.0e-6F) {
         vehicle_.update({0.0F, 0.0F, 1.0F, false}, fixed_delta_seconds);
         return;
     }
-    const geometry::Vec3 desired_direction = target_offset.normalized();
+
+    const geometry::Vec3 desired_direction =
+        target_offset * (1.0F / target_distance);
     geometry::Vec3 forward =
         horizontal(body.orientation().rotate({0.0F, 0.0F, -1.0F}));
     if (forward.length() <= 1.0e-6F) {
@@ -260,10 +275,20 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     const float forward_speed = horizontal(body.linear_velocity()).dot(forward);
     const float lateral_error = right.dot(desired_direction);
 
-    const float target_distance = target_offset.length();
     const float corner_speed_scale = std::clamp(
         target_distance / tuning_.braking_distance, 0.35F, 1.0F);
-    const float target_speed = tuning_.target_speed * corner_speed_scale;
+    float target_speed = tuning_.target_speed * corner_speed_scale;
+
+    if (!signal_green) {
+        const float available_deceleration =
+            tuning_.vehicle.maximum_brake_force / body.mass();
+        const float remaining_to_stop =
+            std::max(target_distance - waypoint.arrival_radius, 0.0F);
+        const float signal_speed_limit =
+            std::sqrt(2.0F * available_deceleration * remaining_to_stop);
+        target_speed = std::min(target_speed, signal_speed_limit);
+    }
+
     const float speed_error = target_speed - forward_speed;
     const float throttle = std::clamp(
         speed_error * tuning_.throttle_gain, 0.0F, 1.0F);
@@ -279,6 +304,7 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     vehicle_.update(
         {throttle, steering, brake, false},
         fixed_delta_seconds);
+}
 }
 
 } // namespace shellshock::gameplay
