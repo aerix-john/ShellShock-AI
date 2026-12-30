@@ -13,6 +13,7 @@ using BodyId = std::uint32_t;
 
 struct PhysicsSettings final {
     geometry::Vec3 gravity{0.0F, -9.81F, 0.0F};
+    geometry::Vec3 wind_velocity{};
     float fixed_delta_seconds{1.0F / 120.0F};
     float ground_height{0.0F};
     float ground_friction{0.8F};

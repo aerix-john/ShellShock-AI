@@ -43,6 +43,7 @@ namespace {
 
 void validate_settings(const PhysicsSettings& settings) {
     if (!finite(settings.gravity) ||
+        !finite(settings.wind_velocity) ||
         !std::isfinite(settings.fixed_delta_seconds) ||
         settings.fixed_delta_seconds <= 0.0F ||
         !std::isfinite(settings.ground_height) ||
@@ -256,8 +257,10 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         acceleration = acceleration +
             rigid_body.accumulated_force_ * rigid_body.inverse_mass_;
 
-        const float speed = rigid_body.linear_velocity_.length();
-        if (speed > 1.0e-6F &&
+        const geometry::Vec3 air_relative_velocity =
+            rigid_body.linear_velocity_ - settings_.wind_velocity;
+        const float air_relative_speed = air_relative_velocity.length();
+        if (air_relative_speed > 1.0e-6F &&
             rigid_body.drag_coefficient_ > 0.0F &&
             rigid_body.frontal_area_ > 0.0F &&
             rigid_body.air_density_ > 0.0F) {
@@ -265,9 +268,9 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
                 rigid_body.air_density_ *
                 rigid_body.drag_coefficient_ *
                 rigid_body.frontal_area_ *
-                speed *
+                air_relative_speed *
                 rigid_body.inverse_mass_;
-            acceleration = acceleration - rigid_body.linear_velocity_ * drag_scale;
+            acceleration = acceleration - air_relative_velocity * drag_scale;
         }
 
         rigid_body.linear_velocity_ = rigid_body.linear_velocity_ + acceleration * delta_seconds;
