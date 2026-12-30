@@ -20,6 +20,7 @@ struct RaceProgress final {
     float race_elapsed_seconds{0.0F};
     float current_lap_seconds{0.0F};
     float best_lap_seconds{std::numeric_limits<float>::infinity()};
+    float finish_time_seconds{std::numeric_limits<float>::infinity()};
     bool finished{false};
 };
 

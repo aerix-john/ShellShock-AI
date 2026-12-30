@@ -1,10 +1,12 @@
 #include "shellshock/arena/race_course.hpp"
+#include "shellshock/arena/race_session.hpp"
 
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -93,6 +95,71 @@ void test_multiple_laps_reset_progress_and_track_best() {
            "best lap is updated from completed lap times");
 }
 
+void test_multi_participant_leaderboard_orders_finish_times() {
+    RaceCourse course{
+        {{{1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}, 2.0F}},
+        1U
+    };
+    shellshock::arena::RaceSession session{std::move(course)};
+
+    const auto slower = session.register_participant({0.0F, 0.0F, 0.0F});
+    const auto faster = session.register_participant({0.0F, 0.0F, 0.0F});
+    const auto unfinished = session.register_participant({0.0F, 0.0F, 0.0F});
+
+    session.update_participant(slower, {2.0F, 0.0F, 0.0F}, 1.0F);
+    session.update_participant(faster, {2.0F, 0.0F, 0.0F}, 0.5F);
+    session.update_participant(unfinished, {0.5F, 0.0F, 0.0F}, 0.5F);
+
+    auto board = session.leaderboard();
+    expect(board.size() == 3U, "leaderboard includes every registered participant");
+    expect(board[0].participant_id == faster && board[0].rank == 1U,
+           "lower finish time ranks first");
+    expect(board[1].participant_id == slower && board[1].rank == 2U,
+           "slower finisher ranks behind faster finisher");
+    expect(board[2].participant_id == unfinished && !board[2].finished,
+           "unfinished racers rank below finishers");
+    expect(!session.all_finished(), "session remains active while a racer is unfinished");
+
+    session.update_participant(unfinished, {2.0F, 0.0F, 0.0F}, 0.5F);
+    expect(session.all_finished(), "session completes when all racers finish");
+}
+
+void test_unfinished_leaderboard_uses_course_progress() {
+    RaceCourse course{
+        {
+            {{1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}, 1.0F},
+            {{3.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}, 1.0F}
+        },
+        2U
+    };
+    shellshock::arena::RaceSession session{std::move(course)};
+    const auto at_start = session.register_participant({0.0F, 0.0F, 0.0F});
+    const auto one_gate_ahead = session.register_participant({0.0F, 0.0F, 0.0F});
+
+    session.update_participant(at_start, {0.5F, 0.0F, 0.0F}, 0.1F);
+    session.update_participant(one_gate_ahead, {2.0F, 0.0F, 0.0F}, 0.1F);
+
+    const auto board = session.leaderboard();
+    expect(board.front().participant_id == one_gate_ahead,
+           "unfinished leaderboard orders by checkpoint progress");
+}
+
+void test_invalid_participant_ids_are_rejected() {
+    RaceCourse course{
+        {{{1.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}, 1.0F}},
+        1U
+    };
+    shellshock::arena::RaceSession session{std::move(course)};
+
+    bool rejected = false;
+    try {
+        (void)session.progress(99U);
+    } catch (const std::out_of_range&) {
+        rejected = true;
+    }
+    expect(rejected, "unknown participant IDs are rejected");
+}
+
 void test_invalid_course_and_update_inputs_are_rejected() {
     bool rejected_empty = false;
     try {
@@ -133,6 +200,9 @@ int main() {
     test_gate_requires_forward_crossing();
     test_multiple_laps_reset_progress_and_track_best();
     test_invalid_course_and_update_inputs_are_rejected();
+    test_multi_participant_leaderboard_orders_finish_times();
+    test_unfinished_leaderboard_uses_course_progress();
+    test_invalid_participant_ids_are_rejected();
 
     std::cout << "All ShellShock Arena tests passed.\n";
     return EXIT_SUCCESS;

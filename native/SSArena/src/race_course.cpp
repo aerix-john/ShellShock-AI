@@ -138,6 +138,10 @@ void RaceCourse::update(
 
     if (progress.completed_laps >= total_laps_) {
         progress.finished = true;
+        progress.finish_time_seconds =
+            progress.race_elapsed_seconds -
+            delta_seconds +
+            delta_seconds * crossing_fraction;
         progress.current_lap_seconds = 0.0F;
         return;
     }

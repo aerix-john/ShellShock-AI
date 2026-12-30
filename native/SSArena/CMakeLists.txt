@@ -1,5 +1,6 @@
 add_library(SSArena
   src/race_course.cpp
+  src/race_session.cpp
 )
 add_library(ShellShock::Arena ALIAS SSArena)
 
