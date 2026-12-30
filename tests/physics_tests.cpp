@@ -299,6 +299,34 @@ void test_non_colliding_bodies_remain_independent() {
            "separated bodies do not influence one another");
 }
 
+void test_continuous_collision_prevents_tunneling() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto first_description = low_drag_body();
+    first_description.position = {-6.0F, 0.0F, 0.0F};
+    first_description.linear_velocity = {900.0F, 0.0F, 0.0F};
+    first_description.collision_radius = 0.5F;
+    first_description.restitution = 1.0F;
+    first_description.friction = 0.0F;
+    const auto first = world.add_body(first_description);
+
+    auto second_description = first_description;
+    second_description.position = {6.0F, 0.0F, 0.0F};
+    second_description.linear_velocity = {-900.0F, 0.0F, 0.0F};
+    const auto second = world.add_body(second_description);
+
+    (void)world.step(settings.fixed_delta_seconds);
+
+    expect(world.body(first).linear_velocity().x < 0.0F &&
+               world.body(second).linear_velocity().x > 0.0F,
+           "swept collision catches bodies that cross within one fixed step");
+    expect(world.body(first).position().x < world.body(second).position().x,
+           "continuous collision keeps bodies on their correct sides after impact");
+}
+
 void test_sweep_and_prune_sparse_scene() {
     PhysicsSettings settings;
     settings.gravity = {};
@@ -434,6 +462,7 @@ int main() {
     test_sphere_contact_friction();
     test_non_colliding_bodies_remain_independent();
     test_gyroscopic_precession_for_asymmetric_body();
+    test_continuous_collision_prevents_tunneling();
     test_sweep_and_prune_sparse_scene();
     test_static_body_is_immovable_and_collidable();
     test_static_body_ignores_gravity();

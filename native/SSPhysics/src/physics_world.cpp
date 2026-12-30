@@ -95,6 +95,7 @@ void validate_body(const RigidBodyDesc& description) {
 
 RigidBody::RigidBody(const RigidBodyDesc& description)
     : position_(description.position),
+      previous_position_(description.position),
       linear_velocity_(description.is_static ? geometry::Vec3{} : description.linear_velocity),
       orientation_(description.orientation.normalized()),
       angular_velocity_(description.is_static ? geometry::Vec3{} : description.angular_velocity),
@@ -274,6 +275,7 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         rigid_body.linear_velocity_ = rigid_body.linear_velocity_ + acceleration * delta_seconds;
         rigid_body.linear_velocity_ =
             rigid_body.linear_velocity_ * std::exp(-rigid_body.linear_damping_ * delta_seconds);
+        rigid_body.previous_position_ = rigid_body.position_;
         rigid_body.position_ =
             rigid_body.position_ + rigid_body.linear_velocity_ * delta_seconds;
 
@@ -332,10 +334,10 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         rigid_body.accumulated_torque_ = {};
     }
 
-    resolve_body_collisions();
+    resolve_body_collisions(delta_seconds);
 }
 
-void PhysicsWorld::resolve_body_collisions() {
+void PhysicsWorld::resolve_body_collisions(float delta_seconds) {
     constexpr float position_slop = 1.0e-3F;
     constexpr float position_correction_percent = 0.8F;
 
@@ -350,41 +352,97 @@ void PhysicsWorld::resolve_body_collisions() {
         sorted_body_indices.end(),
         [this](std::size_t lhs, std::size_t rhs) {
             const float lhs_min_x =
-                bodies_[lhs].position_.x - bodies_[lhs].collision_radius_;
+                std::min(bodies_[lhs].previous_position_.x, bodies_[lhs].position_.x) -
+                bodies_[lhs].collision_radius_;
             const float rhs_min_x =
-                bodies_[rhs].position_.x - bodies_[rhs].collision_radius_;
+                std::min(bodies_[rhs].previous_position_.x, bodies_[rhs].position_.x) -
+                bodies_[rhs].collision_radius_;
             return lhs_min_x == rhs_min_x ? lhs < rhs : lhs_min_x < rhs_min_x;
         });
 
     for (std::size_t sorted_first = 0; sorted_first < sorted_body_indices.size(); ++sorted_first) {
         auto& first = bodies_[sorted_body_indices[sorted_first]];
-        const float first_max_x = first.position_.x + first.collision_radius_;
+        const float first_max_x =
+            std::max(first.previous_position_.x, first.position_.x) + first.collision_radius_;
 
         for (std::size_t sorted_second = sorted_first + 1U;
              sorted_second < sorted_body_indices.size(); ++sorted_second) {
             auto& second = bodies_[sorted_body_indices[sorted_second]];
-            const float second_min_x = second.position_.x - second.collision_radius_;
+            const float second_min_x =
+                std::min(second.previous_position_.x, second.position_.x) - second.collision_radius_;
             if (second_min_x > first_max_x) {
                 break;
             }
 
-            const geometry::Vec3 separation = second.position_ - first.position_;
             const float radius_sum = first.collision_radius_ + second.collision_radius_;
-            if (std::fabs(separation.y) > radius_sum ||
-                std::fabs(separation.z) > radius_sum) {
+            const float first_min_y =
+                std::min(first.previous_position_.y, first.position_.y) - first.collision_radius_;
+            const float first_max_y =
+                std::max(first.previous_position_.y, first.position_.y) + first.collision_radius_;
+            const float second_min_y =
+                std::min(second.previous_position_.y, second.position_.y) - second.collision_radius_;
+            const float second_max_y =
+                std::max(second.previous_position_.y, second.position_.y) + second.collision_radius_;
+            const float first_min_z =
+                std::min(first.previous_position_.z, first.position_.z) - first.collision_radius_;
+            const float first_max_z =
+                std::max(first.previous_position_.z, first.position_.z) + first.collision_radius_;
+            const float second_min_z =
+                std::min(second.previous_position_.z, second.position_.z) - second.collision_radius_;
+            const float second_max_z =
+                std::max(second.previous_position_.z, second.position_.z) + second.collision_radius_;
+            if (first_max_y < second_min_y || second_max_y < first_min_y ||
+                first_max_z < second_min_z || second_max_z < first_min_z) {
                 continue;
             }
 
-            const float distance_squared = separation.dot(separation);
+            const geometry::Vec3 first_displacement =
+                first.position_ - first.previous_position_;
+            const geometry::Vec3 second_displacement =
+                second.position_ - second.previous_position_;
+            geometry::Vec3 separation = second.position_ - first.position_;
+            float distance_squared = separation.dot(separation);
+            bool swept_collision = false;
+            float impact_fraction = 1.0F;
+
             if (distance_squared >= radius_sum * radius_sum) {
-                continue;
+                // Solve |relative_start + relative_displacement * t|^2 = r^2.
+                // This catches fast spheres that cross between fixed updates.
+                const geometry::Vec3 relative_start =
+                    second.previous_position_ - first.previous_position_;
+                const geometry::Vec3 relative_displacement =
+                    second_displacement - first_displacement;
+                const float quadratic_a = relative_displacement.dot(relative_displacement);
+                const float quadratic_b = 2.0F * relative_start.dot(relative_displacement);
+                const float quadratic_c = relative_start.dot(relative_start) - radius_sum * radius_sum;
+                const float discriminant =
+                    quadratic_b * quadratic_b - 4.0F * quadratic_a * quadratic_c;
+
+                if (quadratic_a <= 1.0e-8F || discriminant < 0.0F) {
+                    continue;
+                }
+
+                const float impact_root =
+                    (-quadratic_b - std::sqrt(discriminant)) / (2.0F * quadratic_a);
+                if (impact_root < 0.0F || impact_root > 1.0F) {
+                    continue;
+                }
+
+                impact_fraction = impact_root;
+                swept_collision = true;
+                first.position_ =
+                    first.previous_position_ + first_displacement * impact_fraction;
+                second.position_ =
+                    second.previous_position_ + second_displacement * impact_fraction;
+                separation = relative_start + relative_displacement * impact_fraction;
+                distance_squared = separation.dot(separation);
             }
 
             const float distance = std::sqrt(distance_squared);
             const geometry::Vec3 normal = distance > 1.0e-6F
                 ? separation * (1.0F / distance)
                 : geometry::Vec3{1.0F, 0.0F, 0.0F};
-            const float penetration = radius_sum - distance;
+            const float penetration = swept_collision ? 0.0F : radius_sum - distance;
             const geometry::Vec3 first_offset = normal * first.collision_radius_;
             const geometry::Vec3 second_offset = normal * -second.collision_radius_;
             const float inverse_mass_sum = first.inverse_mass_ + second.inverse_mass_;
@@ -511,6 +569,19 @@ void PhysicsWorld::resolve_body_collisions() {
                     first.position_ - correction * first.inverse_mass_;
                 second.position_ =
                     second.position_ + correction * second.inverse_mass_;
+            }
+
+            if (swept_collision) {
+                const float remaining_seconds =
+                    delta_seconds * (1.0F - impact_fraction);
+                if (!first.is_static_) {
+                    first.position_ =
+                        first.position_ + first.linear_velocity_ * remaining_seconds;
+                }
+                if (!second.is_static_) {
+                    second.position_ =
+                        second.position_ + second.linear_velocity_ * remaining_seconds;
+                }
             }
         }
     }

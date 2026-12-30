@@ -61,6 +61,7 @@ private:
     explicit RigidBody(const RigidBodyDesc& description);
 
     geometry::Vec3 position_{};
+    geometry::Vec3 previous_position_{};
     geometry::Vec3 linear_velocity_{};
     geometry::Quaternion orientation_{};
     geometry::Vec3 angular_velocity_{};
@@ -107,7 +108,7 @@ public:
 
 private:
     void simulate_fixed_step(float delta_seconds);
-    void resolve_body_collisions();
+    void resolve_body_collisions(float delta_seconds);
 
     PhysicsSettings settings_;
     std::vector<RigidBody> bodies_;
