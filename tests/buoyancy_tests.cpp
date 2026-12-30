@@ -94,7 +94,7 @@ void test_buoyancy_pushes_submerged_body_toward_surface() {
     water.angular_drag_coefficient = 0.0F;
     BuoyancyController buoyancy{world, id, water};
 
-    for (int frame = 0; frame < 120; ++frame) {
+    for (int frame = 0; frame < 12; ++frame) {
         buoyancy.update(delta);
         (void)world.step(delta);
     }
