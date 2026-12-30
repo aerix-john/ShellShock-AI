@@ -243,4 +243,22 @@ RoadNetworkStats RoadNetwork::stats() const noexcept {
     };
 }
 
+RoadNetworkData RoadNetwork::export_data() const {
+    RoadNetworkData result;
+    result.nodes.reserve(nodes_.size());
+    result.lanes.reserve(directed_lane_count_);
+    for (std::size_t index = 0U; index < nodes_.size(); ++index) {
+        const auto& source = nodes_[index];
+        const auto from = static_cast<RoadNodeId>(index + 1U);
+        result.nodes.push_back({from, source.position});
+        for (const auto& lane : source.outgoing) {
+            result.lanes.push_back({
+                lane.lane_id, from, lane.destination, lane.length,
+                lane.speed_limit_mps, lane.traffic_signal_id
+            });
+        }
+    }
+    return result;
+}
+
 } // namespace shellshock::world

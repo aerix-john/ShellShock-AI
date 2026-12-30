@@ -367,12 +367,12 @@ void generate_intersections_and_roads(
             const std::size_t east_index = node_index(grid_x + 1U, grid_z);
             const auto west = nodes[west_index];
             const auto east = nodes[east_index];
-            district.roads.add_lane(
+            (void)district.roads.add_lane(
                 west,
                 east,
                 config.road_speed_limit_mps,
                 district.intersections[east_index].east_west_signal);
-            district.roads.add_lane(
+            (void)district.roads.add_lane(
                 east,
                 west,
                 config.road_speed_limit_mps,
@@ -386,12 +386,12 @@ void generate_intersections_and_roads(
             const std::size_t north_index = node_index(grid_x, grid_z + 1U);
             const auto south = nodes[south_index];
             const auto north = nodes[north_index];
-            district.roads.add_lane(
+            (void)district.roads.add_lane(
                 south,
                 north,
                 config.road_speed_limit_mps,
                 district.intersections[north_index].north_south_signal);
-            district.roads.add_lane(
+            (void)district.roads.add_lane(
                 north,
                 south,
                 config.road_speed_limit_mps,

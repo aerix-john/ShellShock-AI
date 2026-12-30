@@ -18,6 +18,18 @@ ShellShock AI is an original open-world urban game built on a custom C++ engine.
 
 The physics foundation is intentionally incremental: current dynamic contacts primarily use spherical bounds. The city target requires richer vehicle collision shapes, suspension, wheel/tire response, character capsules, static world meshes, water interaction, and animation-driven collision.
 
+## City asset bake pipeline
+
+Build a deterministic starter district, then package its cell folder for the asynchronous world streamer:
+
+```sh
+cmake --build build --target shellshock_city_baker
+./build/tools/shellshock_city_baker --output build/city_source --cell-x 0 --cell-z 0 --seed 42 --blocks-x 2 --blocks-z 2
+python tools/asset_pipeline/pack_world.py --source build/city_source --output build/world --world-id shellshock-city
+```
+
+The baker writes district metadata, building parcels, street props, road lanes, and traffic-signal intersections. The packer turns each `x_z` folder into a reproducible `.sscell` bundle and emits `world_manifest.json`.
+
 ## Build
 
 Requirements: CMake 3.20+ and a C++20-capable compiler.

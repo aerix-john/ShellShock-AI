@@ -25,6 +25,25 @@ struct RoadNetworkStats final {
     float maximum_speed_limit_mps{0.0F};
 };
 
+struct RoadNodeRecord final {
+    RoadNodeId id{0U};
+    geometry::Vec3 position{};
+};
+
+struct RoadLaneRecord final {
+    RoadLaneId id{0U};
+    RoadNodeId from{0U};
+    RoadNodeId to{0U};
+    float length{0.0F};
+    float speed_limit_mps{0.0F};
+    TrafficSignalId traffic_signal_id{0U};
+};
+
+struct RoadNetworkData final {
+    std::vector<RoadNodeRecord> nodes;
+    std::vector<RoadLaneRecord> lanes;
+};
+
 class RoadNetwork final {
 public:
     [[nodiscard]] RoadNodeId add_node(const geometry::Vec3& position);
@@ -45,6 +64,7 @@ public:
 
     [[nodiscard]] const geometry::Vec3& node_position(RoadNodeId node) const;
     [[nodiscard]] RoadNetworkStats stats() const noexcept;
+    [[nodiscard]] RoadNetworkData export_data() const;
 
 private:
     struct Lane final {
