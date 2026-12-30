@@ -62,3 +62,8 @@ add_executable(shellshock_gameplay_tests gameplay_tests.cpp)
 target_link_libraries(shellshock_gameplay_tests PRIVATE ShellShock::Gameplay)
 ss_configure_target(shellshock_gameplay_tests)
 add_test(NAME shellshock_gameplay_tests COMMAND shellshock_gameplay_tests)
+
+add_executable(shellshock_npc_tests npc_tests.cpp)
+target_link_libraries(shellshock_npc_tests PRIVATE ShellShock::Gameplay)
+ss_configure_target(shellshock_npc_tests)
+add_test(NAME shellshock_npc_tests COMMAND shellshock_npc_tests)

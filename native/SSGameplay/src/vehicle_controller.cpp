@@ -7,12 +7,6 @@
 namespace shellshock::gameplay {
 namespace {
 
-[[nodiscard]] bool finite(const geometry::Vec3& value) noexcept {
-    return std::isfinite(value.x) &&
-           std::isfinite(value.y) &&
-           std::isfinite(value.z);
-}
-
 void validate_tuning(const VehicleTuning& tuning) {
     if (!std::isfinite(tuning.maximum_forward_force) ||
         tuning.maximum_forward_force < 0.0F ||
