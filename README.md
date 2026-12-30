@@ -1,23 +1,21 @@
 # ShellShock AI
 
-ShellShock AI is an original open-world city game and custom C++ engine. Its long-term direction is a large, explorable urban world with driving, pedestrians, traffic, missions, dynamic time and weather, and systemic world simulation. It is being built around its own runtime, geometry, physics, rendering, and gameplay stack rather than an existing game engine or copied franchise assets.
+ShellShock AI is an original open-world urban game built on a custom C++ engine. The primary game is a seamless, explorable city: walkable neighborhoods, drivable roads, enterable buildings, pedestrians, road traffic, dynamic weather, day/night cycles, activities, and story/side missions. It is not a tank game or a bot-arena game. The flight and race prototypes are optional legacy experiments and are disabled in the default build. All world content, characters, vehicles, storylines, and visual identity are original.
 
 ## Current foundation
 
 - **C++20** native engine libraries and CMake build configuration.
-- **SSCore** engine identity and foundational runtime target.
+- **SSCore** engine identity, a sparse-set/data-oriented ECS with generation-safe entities and component queries, and a multithreaded job system with futures, idle barriers, exception propagation, and orderly shutdown.
 - **SSGeometry** 3D vectors, unit-quaternion orientation math, and column-major 4×4 transforms.
-- **SSPhysics** fixed-step rigid-body translation and rotation, smooth interpolated render transforms, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag relative to configurable wind velocity, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, swept continuous collision detection to prevent tunneling, penetration correction, and friction that transfers motion into spin.
-- **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, force-at-arm dynamics, and a normalized throttle/roll/pitch/yaw mixer for simulation agents.
-- **SSWorld** deterministic grid-based world partitioning, streaming-cell deltas, generation-safe entity lifetimes, cell/type queries, and an accelerated pausable day/night clock; smooth weather presets for clear, cloudy, rain, storm, and fog, plus time-of-day solar/ambient lighting and wind/visibility outputs.
+- **SSPhysics** fixed-step rigid-body translation and rotation, smooth interpolated render transforms, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, configurable drag/wind, ground response, swept sphere collision detection, restitution, and friction; advanced vehicle suspension, deformable bodies, buoyancy, and articulated characters remain on the roadmap.
+- **SSWorld** deterministic city-sector partitioning, streaming-cell deltas, generation-safe entity lifetimes, cell/type queries, and an accelerated pausable day/night clock; smooth weather presets for clear, cloudy, rain, storm, and fog, plus time-of-day solar/ambient lighting and wind/visibility outputs.
 - **SSGameplay** camera-relative third-person character movement with sprint/jump and arcade vehicle handling with throttle, reverse, braking, lateral grip, handbrake, and speed-sensitive steering; route-following pedestrian and traffic agents with waypoint dwell, turning, and speed control; an event-driven mission director with sequential objectives, timed waits, prerequisites, unlocks, and completion/failure states; a smoothed third-person follow camera with orbit, pitch limits, zoom, and shoulder offset; vehicle seat occupancy with driver/passenger assignment, moving mounted poses, and safe world-space dismounts.
 - **SSSave** versioned, checksummed save files for player transforms, world seed, game clock, currency, persistent entities, and mission progress.
-- **SSArena** checkpoint race courses with directional gate validation, lap progression, crossing-fraction lap timing, multi-participant race sessions, and ranked leaderboards.
 - **SSRenderer** perspective camera/view-projection matrices, sphere/AABB view-frustum culling, procedural indexed UV spheres and hard-edged box meshes with tangents/UVs/bounds, render-scene instance management and visible-item collection, CPU reference implementation of Cook–Torrance/GGX physically based direct lighting, directional/point/spot light sampling with inverse-square and soft-cone attenuation, ACES/Reinhard exposure and tone mapping with sRGB output conversion, 9-coefficient spherical-harmonics diffuse environment lighting, semantic-aware texture mip generation (linear, sRGB, and renormalized normal maps), bilinear/trilinear texture sampling, and repeat/clamp addressing, ambient approximation, and a matching HLSL shader source.
 - **CTest** tests for core math, physics behavior, virtual flight dynamics, renderer systems, open-world partition/entity/clock/weather systems, and player/vehicle gameplay controllers, and NPC route simulation, and event-driven mission progression, and versioned save/load validation.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The flight module is a game/simulation model. Its rotor and response values are configurable simulation parameters, not hardware specifications or real-world flight instructions. The ground friction setting is a dimensionless coefficient used with each body's surface friction. The physics milestone remains a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, joints, fluid interaction, and advanced constraint solving remain future work.
+The physics foundation is intentionally incremental: current dynamic contacts primarily use spherical bounds. The city target requires richer vehicle collision shapes, suspension, wheel/tire response, character capsules, static world meshes, water interaction, and animation-driven collision.
 
 ## Build
 
@@ -37,15 +35,13 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-## Architecture direction
+## Primary game architecture
 
 | Module | Responsibility | Status |
 |---|---|---|
-| SSCore | Engine identity and foundational runtime | Initial |
+| SSCore | Entity/component runtime and multithreaded jobs | First implementation |
 | SSGeometry | Vector and quaternion math | Initial |
 | SSPhysics | Fixed-step 6-DOF rigid-body state and collisions | Early implementation |
-| SSFlight | Virtual quadrotor motor and force model | First implementation |
-| SSArena | Checkpoint racing, multi-bot sessions, and leaderboards | First implementation |
 | SSRenderer | PBR reference math and HLSL shader source | Early foundation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
 | SSWorld | Open-world partitioning, entity registry, and day/night clock | First implementation |
@@ -55,6 +51,12 @@ ctest --test-dir build --output-on-failure
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-## Open-world game roadmap
+## Open-world production roadmap
 
-The target is an original open-world city experience. The first world milestone provides deterministic sector coordinates, entity identity, and a game clock; it does not yet load city assets or render a playable city. Next gameplay milestones are crowd schedules and traffic-light rules, mission scripting and save state, a controllable third-person camera, weather/time presentation, and district-by-district streaming of actual world content. The aim is to build these as original systems and content, not to reproduce another game's map, story, characters, or assets. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+1. **World runtime:** sparse-set ECS, job system, memory-budgeted asynchronous district/interior streaming, persistent entity IDs, and deterministic simulation.
+2. **Player experience:** third-person character locomotion, animation state machines, interaction prompts, camera collision, and seamless enter/exit for vehicles and interiors.
+3. **City simulation:** vehicle suspension and tire response, pedestrians with schedules and navigation, signal-controlled traffic, crowds, shops/services, and ambient events.
+4. **World presentation:** a real GPU renderer with HLSL shader permutations, PBR materials, shadowing, reflections, atmospheric scattering, volumetric weather, water, and GPU-driven foliage/prop placement.
+5. **Content production:** an original mission/dialogue runtime, save checkpoints, Python asset validation/conversion tools, C# editor tools, and platform-specific build pipelines.
+
+The current repository is an engine/gameplay foundation, not yet a finished playable open-world game. The default build is focused on the city project. The earlier bot-racing/flight code can still be built separately with `-DSS_BUILD_BOT_ARENA_EXPERIMENTS=ON`; it is not the main game. Platform-specific console shader formats and SDK integrations will only be enabled where their official toolchains are available.

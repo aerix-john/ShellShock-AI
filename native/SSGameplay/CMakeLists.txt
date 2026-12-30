@@ -14,5 +14,5 @@ target_include_directories(SSGameplay
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(SSGameplay PUBLIC ShellShock::Physics ShellShock::Renderer)
+target_link_libraries(SSGameplay PUBLIC ShellShock::Physics ShellShock::Renderer ShellShock::World)
 ss_configure_target(SSGameplay)
