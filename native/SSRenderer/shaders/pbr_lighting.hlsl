@@ -54,6 +54,25 @@ float GeometrySchlickGGX(float nDotDirection, float roughness)
     return nDotDirection / max(nDotDirection * (1.0 - k) + k, 1.0e-6);
 }
 
+float3 ToneMapACES(float3 color)
+{
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return saturate((color * (a * color + b)) /
+                    (color * (c * color + d) + e));
+}
+
+float3 LinearToSRGB(float3 color)
+{
+    float3 low = 12.92 * color;
+    float3 high = 1.055 * pow(max(color, 0.0), 1.0 / 2.4) - 0.055;
+    float3 cutoff = step(float3(0.0031308, 0.0031308, 0.0031308), color);
+    return lerp(low, high, cutoff);
+}
+
 float4 PbrPixelMain(PixelInput input) : SV_TARGET
 {
     float4 baseSample = BaseColorTexture.Sample(MaterialSampler, input.UV);
@@ -89,5 +108,7 @@ float4 PbrPixelMain(PixelInput input) : SV_TARGET
     // Basic diffuse ambient placeholder. Replace with environment-map
     // irradiance, prefiltered specular cubemap, and a BRDF integration LUT.
     float3 ambient = albedo * AmbientRadiance * (1.0 - metallic) * ao;
-    return float4(direct + ambient, baseSample.a * BaseColorFactor.a);
+    float3 displayLinear = ToneMapACES(max(direct + ambient, 0.0));
+    float3 displaySRGB = LinearToSRGB(displayLinear);
+    return float4(displaySRGB, baseSample.a * BaseColorFactor.a);
 }

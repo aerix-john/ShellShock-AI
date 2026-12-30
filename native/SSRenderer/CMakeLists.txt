@@ -4,6 +4,7 @@ add_library(SSRenderer
   src/mesh.cpp
   src/scene.cpp
   src/light.cpp
+  src/color_pipeline.cpp
 )
 add_library(ShellShock::Renderer ALIAS SSRenderer)
 
