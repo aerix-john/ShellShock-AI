@@ -1,5 +1,6 @@
 #include "shellshock/renderer/pbr.hpp"
 #include "shellshock/renderer/camera.hpp"
+#include "shellshock/renderer/frustum.hpp"
 #include "shellshock/geometry/mat4.hpp"
 
 #include <cmath>
@@ -193,6 +194,50 @@ void test_perspective_camera_updates_matrices() {
            "camera exposes projection multiplied by view");
 }
 
+void test_frustum_culls_spheres_and_aabbs() {
+    using shellshock::renderer::PerspectiveCamera;
+
+    const PerspectiveCamera camera;
+    const auto frustum = camera.frustum();
+
+    expect(frustum.contains_point({0.0F, 0.0F, 0.0F}),
+           "camera frustum contains the look-at target");
+    expect(!frustum.contains_point({0.0F, 0.0F, 10.0F}),
+           "camera frustum rejects points behind the camera");
+    expect(!frustum.contains_point({0.0F, 0.0F, -2000.0F}),
+           "camera frustum rejects points beyond the far plane");
+
+    expect(frustum.intersects_sphere({0.0F, 0.0F, 0.0F}, 1.0F),
+           "frustum accepts visible sphere bounds");
+    expect(!frustum.intersects_sphere({100.0F, 0.0F, 0.0F}, 0.5F),
+           "frustum rejects distant off-screen sphere bounds");
+    expect(frustum.intersects_aabb({0.0F, 0.0F, 0.0F}, {0.5F, 0.5F, 0.5F}),
+           "frustum accepts visible AABB bounds");
+    expect(!frustum.intersects_aabb({100.0F, 0.0F, 0.0F}, {0.5F, 0.5F, 0.5F}),
+           "frustum rejects distant off-screen AABB bounds");
+}
+
+void test_frustum_rejects_invalid_bounds() {
+    const shellshock::renderer::PerspectiveCamera camera;
+    const auto frustum = camera.frustum();
+
+    bool rejected_radius = false;
+    try {
+        (void)frustum.intersects_sphere({0.0F, 0.0F, 0.0F}, -1.0F);
+    } catch (const std::invalid_argument&) {
+        rejected_radius = true;
+    }
+    expect(rejected_radius, "negative sphere radius is rejected");
+
+    bool rejected_extents = false;
+    try {
+        (void)frustum.intersects_aabb({0.0F, 0.0F, 0.0F}, {-1.0F, 1.0F, 1.0F});
+    } catch (const std::invalid_argument&) {
+        rejected_extents = true;
+    }
+    expect(rejected_extents, "negative AABB half extent is rejected");
+}
+
 void test_invalid_camera_matrices_are_rejected() {
     using shellshock::geometry::Mat4;
     using shellshock::renderer::CameraSettings;
@@ -234,6 +279,8 @@ int main() {
     test_perspective_depth_range_and_look_at();
     test_perspective_camera_updates_matrices();
     test_invalid_camera_matrices_are_rejected();
+    test_frustum_culls_spheres_and_aabbs();
+    test_frustum_rejects_invalid_bounds();
     std::cout << "All ShellShock renderer tests passed.\n";
     return EXIT_SUCCESS;
 }

@@ -2,6 +2,7 @@
 
 #include "shellshock/geometry/mat4.hpp"
 #include "shellshock/geometry/vec3.hpp"
+#include "shellshock/renderer/frustum.hpp"
 
 namespace shellshock::renderer {
 
@@ -38,6 +39,9 @@ public:
         return view_projection_;
     }
     [[nodiscard]] const CameraSettings& settings() const noexcept { return settings_; }
+    [[nodiscard]] Frustum frustum() const {
+        return Frustum::from_view_projection(view_projection_);
+    }
 
 private:
     void rebuild_view_projection() noexcept;
