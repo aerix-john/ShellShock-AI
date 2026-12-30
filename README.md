@@ -6,12 +6,12 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 
 - **C++20** native engine libraries and CMake build configuration.
 - **SSCore** engine identity and foundational runtime target.
-- **SSGeometry** initial 3D vector mathematics.
-- **SSPhysics** fixed-step rigid-body translation with gravity, force and impulse support, quadratic aerodynamic drag, ground-plane collision, restitution, and friction.
+- **SSGeometry** 3D vectors and unit-quaternion orientation math.
+- **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, quadratic aerodynamic drag, ground-plane collision, restitution, and friction.
 - **CTest** tests for core math and physics behavior.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The current physics milestone is intentionally a foundation, not a finished high-end simulation. It currently models spherical bodies against a ground plane. Rotational dynamics, complex collision meshes, fluid interaction, vehicle-specific lift/thrust, and advanced contact solving remain future work.
+The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical ground-contact bounds while their orientation and angular dynamics are simulated. Full shape collision, angular contact impulses, frictional rolling, joints, fluid interaction, vehicle-specific lift/thrust, and advanced contact solving remain future work.
 
 ## Build
 
@@ -36,11 +36,11 @@ ctest --test-dir build --output-on-failure
 | Module | Responsibility | Status |
 |---|---|---|
 | SSCore | Engine identity and foundational runtime | Initial |
-| SSGeometry | 3D math primitives | Initial |
-| SSPhysics | Fixed-step rigid-body translation and ground contact | First implementation |
+| SSGeometry | Vector and quaternion math | Initial |
+| SSPhysics | Fixed-step 6-DOF rigid-body state and ground contact | Early implementation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
 | SSAnimation | Animation and rig evaluation | Planned |
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-The next realism milestones are six-degree-of-freedom rigid-body dynamics, vehicle and drone propulsion models, more complete collision detection, then physically based rendering and environment systems. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+The next realism milestones are general collision shapes and contact manifolds, angular contact impulses and rolling friction, articulated constraints, then vehicle/drone propulsion and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.

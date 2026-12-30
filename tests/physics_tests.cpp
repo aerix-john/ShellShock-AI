@@ -1,3 +1,4 @@
+#include "shellshock/geometry/quaternion.hpp"
 #include "shellshock/physics/physics_world.hpp"
 
 #include <cmath>
@@ -8,6 +9,7 @@
 
 namespace {
 
+using shellshock::geometry::Quaternion;
 using shellshock::geometry::Vec3;
 using shellshock::physics::PhysicsSettings;
 using shellshock::physics::PhysicsWorld;
@@ -28,6 +30,7 @@ RigidBodyDesc low_drag_body() {
     RigidBodyDesc description;
     description.drag_coefficient = 0.0F;
     description.linear_damping = 0.0F;
+    description.angular_damping = 0.0F;
     return description;
 }
 
@@ -168,6 +171,68 @@ void test_fixed_step_determinism() {
            "fixed timestep gives matching velocities across render rates");
 }
 
+void test_quaternion_rotation() {
+    const Quaternion quarter_turn = Quaternion::from_axis_angle(
+        {0.0F, 1.0F, 0.0F}, 1.57079632679F);
+    const Vec3 rotated = quarter_turn.rotate({1.0F, 0.0F, 0.0F});
+    expect(near(rotated.x, 0.0F) && near(rotated.z, -1.0F),
+           "quaternion rotates vectors around an arbitrary axis");
+    expect(near(quarter_turn.normalized().length(), 1.0F),
+           "quaternion normalization preserves unit length");
+}
+
+void test_torque_and_angular_impulse() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.principal_inertia = {2.0F, 2.0F, 2.0F};
+    const auto id = world.add_body(description);
+
+    world.apply_torque(id, {0.0F, 0.0F, 4.0F});
+    (void)world.step(settings.fixed_delta_seconds);
+    expect(near(world.body(id).angular_velocity().z, 1.0F / 60.0F),
+           "torque produces angular acceleration using inertia");
+
+    world.apply_angular_impulse(id, {0.0F, 0.0F, 2.0F});
+    expect(near(world.body(id).angular_velocity().z, 1.0F + 1.0F / 60.0F),
+           "angular impulse changes angular velocity immediately");
+}
+
+void test_off_center_force_creates_torque() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.principal_inertia = {2.0F, 2.0F, 2.0F};
+    const auto id = world.add_body(description);
+
+    world.apply_force_at_point(id, {1.0F, 0.0F, 0.0F}, {0.0F, 1.0F, 0.0F});
+    (void)world.step(settings.fixed_delta_seconds);
+
+    expect(near(world.body(id).angular_velocity().z, -1.0F / 240.0F),
+           "off-centre force produces torque through the lever arm");
+    expect(world.body(id).linear_velocity().x > 0.0F,
+           "off-centre force also translates the centre of mass");
+}
+
+void test_inertia_validation() {
+    bool rejected = false;
+    try {
+        PhysicsWorld world;
+        auto description = low_drag_body();
+        description.principal_inertia = {1.0F, 0.0F, 1.0F};
+        (void)world.add_body(description);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    expect(rejected, "partially specified zero inertia is rejected");
+}
+
 void test_invalid_input_is_rejected() {
     bool rejected_mass = false;
     try {
@@ -199,6 +264,10 @@ int main() {
     test_ground_impact_and_restitution();
     test_resting_contact_and_friction();
     test_fixed_step_determinism();
+    test_quaternion_rotation();
+    test_torque_and_angular_impulse();
+    test_off_center_force_creates_torque();
+    test_inertia_validation();
     test_invalid_input_is_rejected();
 
     std::cout << "All ShellShock physics tests passed.\n";
