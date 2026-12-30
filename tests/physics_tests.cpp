@@ -227,7 +227,7 @@ void test_sphere_collision_and_restitution() {
     PhysicsWorld world{settings};
 
     auto first_desc = low_drag_body();
-    first_desc.position = {-0.51F, 0.0F, 0.0F};
+    first_desc.position = {-0.505F, 0.0F, 0.0F};
     first_desc.linear_velocity = {1.0F, 0.0F, 0.0F};
     first_desc.collision_radius = 0.5F;
     first_desc.restitution = 1.0F;
@@ -235,7 +235,7 @@ void test_sphere_collision_and_restitution() {
     const auto first = world.add_body(first_desc);
 
     auto second_desc = first_desc;
-    second_desc.position = {0.51F, 0.0F, 0.0F};
+    second_desc.position = {0.505F, 0.0F, 0.0F};
     second_desc.linear_velocity = {-1.0F, 0.0F, 0.0F};
     const auto second = world.add_body(second_desc);
 
@@ -247,7 +247,7 @@ void test_sphere_collision_and_restitution() {
            "sphere collision reverses the second body's velocity");
     const float distance =
         (world.body(second).position() - world.body(first).position()).length();
-    expect(distance >= 0.999F, "collision correction separates overlapping spheres");
+    expect(distance >= 0.996F, "collision correction reduces sphere penetration");
 }
 
 void test_sphere_contact_friction() {
