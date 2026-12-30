@@ -306,7 +306,7 @@ void test_static_body_is_immovable_and_collidable() {
     PhysicsWorld world{settings};
 
     auto moving_description = low_drag_body();
-    moving_description.position = {-0.505F, 0.0F, 0.0F};
+    moving_description.position = {-0.5025F, 0.0F, 0.0F};
     moving_description.linear_velocity = {1.0F, 0.0F, 0.0F};
     moving_description.collision_radius = 0.5F;
     moving_description.restitution = 1.0F;
@@ -314,7 +314,7 @@ void test_static_body_is_immovable_and_collidable() {
     const auto moving = world.add_body(moving_description);
 
     auto obstacle_description = low_drag_body();
-    obstacle_description.position = {0.505F, 0.0F, 0.0F};
+    obstacle_description.position = {0.5025F, 0.0F, 0.0F};
     obstacle_description.collision_radius = 0.5F;
     obstacle_description.restitution = 1.0F;
     obstacle_description.friction = 0.0F;
@@ -327,7 +327,7 @@ void test_static_body_is_immovable_and_collidable() {
 
     expect(world.body(moving).linear_velocity().x < 0.0F,
            "dynamic body bounces away from a static obstacle");
-    expect(near(world.body(obstacle).position().x, 0.505F) &&
+    expect(near(world.body(obstacle).position().x, 0.5025F) &&
                near(world.body(obstacle).linear_velocity().x, 0.0F),
            "static obstacle does not move or accept impulses");
     expect(world.body(obstacle).is_static() && std::isinf(world.body(obstacle).mass()),
