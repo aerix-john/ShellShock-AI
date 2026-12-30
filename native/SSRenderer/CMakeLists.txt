@@ -2,6 +2,7 @@ add_library(SSRenderer
   src/pbr.cpp
   src/camera.cpp
   src/mesh.cpp
+  src/mesh_package.cpp
   src/scene.cpp
   src/light.cpp
   src/color_pipeline.cpp

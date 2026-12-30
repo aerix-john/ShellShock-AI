@@ -6,6 +6,7 @@ add_library(SSGameplay
   src/third_person_camera.cpp
   src/vehicle_seats.cpp
   src/vehicle_suspension.cpp
+  src/vehicle_catalog.cpp
 )
 add_library(ShellShock::Gameplay ALIAS SSGameplay)
 
