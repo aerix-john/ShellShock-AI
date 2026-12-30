@@ -53,6 +53,7 @@ void test_fixed_timestep_and_gravity() {
 void test_force_and_impulse() {
     PhysicsSettings settings;
     settings.gravity = {};
+    settings.ground_height = -1000.0F;
     PhysicsWorld world{settings};
 
     auto description = low_drag_body();
@@ -76,6 +77,7 @@ void test_force_and_impulse() {
 void test_aerodynamic_drag() {
     PhysicsSettings settings;
     settings.gravity = {};
+    settings.ground_height = -1000.0F;
     PhysicsWorld world{settings};
 
     RigidBodyDesc description;
