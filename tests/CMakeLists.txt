@@ -99,3 +99,8 @@ add_executable(shellshock_core_runtime_tests core_runtime_tests.cpp)
 target_link_libraries(shellshock_core_runtime_tests PRIVATE ShellShock::Core)
 ss_configure_target(shellshock_core_runtime_tests)
 add_test(NAME shellshock_core_runtime_tests COMMAND shellshock_core_runtime_tests)
+
+add_executable(shellshock_world_streaming_tests world_streaming_tests.cpp)
+target_link_libraries(shellshock_world_streaming_tests PRIVATE ShellShock::World)
+ss_configure_target(shellshock_world_streaming_tests)
+add_test(NAME shellshock_world_streaming_tests COMMAND shellshock_world_streaming_tests)

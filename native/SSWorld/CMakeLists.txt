@@ -1,6 +1,7 @@
 add_library(SSWorld
   src/world.cpp
   src/environment.cpp
+  src/world_streamer.cpp
 )
 add_library(ShellShock::World ALIAS SSWorld)
 
@@ -10,5 +11,5 @@ target_include_directories(SSWorld
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(SSWorld PUBLIC ShellShock::Geometry)
+target_link_libraries(SSWorld PUBLIC ShellShock::Geometry ShellShock::Core)
 ss_configure_target(SSWorld)
