@@ -7,11 +7,11 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **C++20** native engine libraries and CMake build configuration.
 - **SSCore** engine identity and foundational runtime target.
 - **SSGeometry** 3D vectors and unit-quaternion orientation math.
-- **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, quadratic aerodynamic drag, ground-plane collision, restitution, and friction.
+- **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, quadratic aerodynamic drag, ground-plane response, sphere-to-sphere collision impulses, penetration correction, and friction that transfers motion into spin.
 - **CTest** tests for core math and physics behavior.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical ground-contact bounds while their orientation and angular dynamics are simulated. Full shape collision, angular contact impulses, frictional rolling, joints, fluid interaction, vehicle-specific lift/thrust, and advanced contact solving remain future work.
+The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. A spatial broad phase, box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
 
 ## Build
 
@@ -43,4 +43,4 @@ ctest --test-dir build --output-on-failure
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-The next realism milestones are general collision shapes and contact manifolds, angular contact impulses and rolling friction, articulated constraints, then vehicle/drone propulsion and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+The next realism milestones are a spatial broad phase, box/convex collision shapes and contact manifolds, stable ground rolling, articulated constraints, then vehicle/drone propulsion and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.

@@ -74,6 +74,8 @@ void validate_body(const RigidBodyDesc& description) {
         !std::isfinite(description.restitution) ||
         description.restitution < 0.0F ||
         description.restitution > 1.0F ||
+        !std::isfinite(description.friction) ||
+        description.friction < 0.0F ||
         !std::isfinite(description.linear_damping) ||
         description.linear_damping < 0.0F ||
         !std::isfinite(description.angular_damping) ||
@@ -105,6 +107,7 @@ RigidBody::RigidBody(const RigidBodyDesc& description)
       inverse_mass_(1.0F / description.mass),
       collision_radius_(description.collision_radius),
       restitution_(description.restitution),
+      friction_(description.friction),
       linear_damping_(description.linear_damping),
       angular_damping_(description.angular_damping),
       drag_coefficient_(description.drag_coefficient),
@@ -290,6 +293,149 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
 
         rigid_body.accumulated_force_ = {};
         rigid_body.accumulated_torque_ = {};
+    }
+
+    resolve_body_collisions();
+}
+
+void PhysicsWorld::resolve_body_collisions() {
+    constexpr float position_slop = 1.0e-3F;
+    constexpr float position_correction_percent = 0.8F;
+
+    for (std::size_t first_index = 0; first_index < bodies_.size(); ++first_index) {
+        for (std::size_t second_index = first_index + 1U;
+             second_index < bodies_.size(); ++second_index) {
+            auto& first = bodies_[first_index];
+            auto& second = bodies_[second_index];
+
+            const geometry::Vec3 separation = second.position_ - first.position_;
+            const float distance_squared = separation.dot(separation);
+            const float radius_sum = first.collision_radius_ + second.collision_radius_;
+            if (distance_squared >= radius_sum * radius_sum) {
+                continue;
+            }
+
+            const float distance = std::sqrt(distance_squared);
+            const geometry::Vec3 normal = distance > 1.0e-6F
+                ? separation * (1.0F / distance)
+                : geometry::Vec3{1.0F, 0.0F, 0.0F};
+            const float penetration = radius_sum - distance;
+            const geometry::Vec3 first_offset = normal * first.collision_radius_;
+            const geometry::Vec3 second_offset = normal * -second.collision_radius_;
+            const float inverse_mass_sum = first.inverse_mass_ + second.inverse_mass_;
+
+            const geometry::Vec3 first_contact_velocity =
+                first.linear_velocity_ + first.angular_velocity_.cross(first_offset);
+            const geometry::Vec3 second_contact_velocity =
+                second.linear_velocity_ + second.angular_velocity_.cross(second_offset);
+            geometry::Vec3 relative_velocity = second_contact_velocity - first_contact_velocity;
+            const float normal_speed = relative_velocity.dot(normal);
+            float normal_impulse_magnitude = 0.0F;
+
+            if (normal_speed < 0.0F) {
+                const geometry::Vec3 first_normal_arm =
+                    angular_acceleration(first.orientation_,
+                                         first_offset.cross(normal),
+                                         first.principal_inertia_);
+                const geometry::Vec3 second_normal_arm =
+                    angular_acceleration(second.orientation_,
+                                         second_offset.cross(normal),
+                                         second.principal_inertia_);
+                const float angular_effect = normal.dot(
+                    first_normal_arm.cross(first_offset) +
+                    second_normal_arm.cross(second_offset));
+                const float denominator = inverse_mass_sum + angular_effect;
+                if (denominator > 1.0e-8F) {
+                    const float restitution = std::min(first.restitution_, second.restitution_);
+                    normal_impulse_magnitude =
+                        -(1.0F + restitution) * normal_speed / denominator;
+                    const geometry::Vec3 normal_impulse = normal * normal_impulse_magnitude;
+
+                    first.linear_velocity_ =
+                        first.linear_velocity_ - normal_impulse * first.inverse_mass_;
+                    second.linear_velocity_ =
+                        second.linear_velocity_ + normal_impulse * second.inverse_mass_;
+                    first.angular_velocity_ =
+                        first.angular_velocity_ -
+                        angular_acceleration(first.orientation_,
+                                             first_offset.cross(normal_impulse),
+                                             first.principal_inertia_);
+                    second.angular_velocity_ =
+                        second.angular_velocity_ +
+                        angular_acceleration(second.orientation_,
+                                             second_offset.cross(normal_impulse),
+                                             second.principal_inertia_);
+
+                    const geometry::Vec3 first_after =
+                        first.linear_velocity_ + first.angular_velocity_.cross(first_offset);
+                    const geometry::Vec3 second_after =
+                        second.linear_velocity_ + second.angular_velocity_.cross(second_offset);
+                    relative_velocity = second_after - first_after;
+
+                    const geometry::Vec3 tangent_velocity =
+                        relative_velocity - normal * relative_velocity.dot(normal);
+                    const float tangent_speed_squared = tangent_velocity.dot(tangent_velocity);
+                    if (tangent_speed_squared > 1.0e-10F) {
+                        const geometry::Vec3 tangent =
+                            tangent_velocity * (1.0F / std::sqrt(tangent_speed_squared));
+                        const geometry::Vec3 first_tangent_arm =
+                            angular_acceleration(first.orientation_,
+                                                 first_offset.cross(tangent),
+                                                 first.principal_inertia_);
+                        const geometry::Vec3 second_tangent_arm =
+                            angular_acceleration(second.orientation_,
+                                                 second_offset.cross(tangent),
+                                                 second.principal_inertia_);
+                        const float tangent_angular_effect = tangent.dot(
+                            first_tangent_arm.cross(first_offset) +
+                            second_tangent_arm.cross(second_offset));
+                        const float tangent_denominator =
+                            inverse_mass_sum + tangent_angular_effect;
+                        if (tangent_denominator > 1.0e-8F) {
+                            const float unconstrained_friction =
+                                -relative_velocity.dot(tangent) / tangent_denominator;
+                            const float friction_coefficient =
+                                std::sqrt(first.friction_ * second.friction_);
+                            const float maximum_friction =
+                                normal_impulse_magnitude * friction_coefficient;
+                            const float friction_impulse_magnitude = std::clamp(
+                                unconstrained_friction,
+                                -maximum_friction,
+                                maximum_friction);
+                            const geometry::Vec3 friction_impulse =
+                                tangent * friction_impulse_magnitude;
+
+                            first.linear_velocity_ =
+                                first.linear_velocity_ - friction_impulse * first.inverse_mass_;
+                            second.linear_velocity_ =
+                                second.linear_velocity_ + friction_impulse * second.inverse_mass_;
+                            first.angular_velocity_ =
+                                first.angular_velocity_ -
+                                angular_acceleration(first.orientation_,
+                                                     first_offset.cross(friction_impulse),
+                                                     first.principal_inertia_);
+                            second.angular_velocity_ =
+                                second.angular_velocity_ +
+                                angular_acceleration(second.orientation_,
+                                                     second_offset.cross(friction_impulse),
+                                                     second.principal_inertia_);
+                        }
+                    }
+                }
+            }
+
+            const float correction_depth =
+                std::max(penetration - position_slop, 0.0F);
+            if (correction_depth > 0.0F && inverse_mass_sum > 0.0F) {
+                const geometry::Vec3 correction =
+                    normal * (correction_depth * position_correction_percent /
+                              inverse_mass_sum);
+                first.position_ =
+                    first.position_ - correction * first.inverse_mass_;
+                second.position_ =
+                    second.position_ + correction * second.inverse_mass_;
+            }
+        }
     }
 }
 

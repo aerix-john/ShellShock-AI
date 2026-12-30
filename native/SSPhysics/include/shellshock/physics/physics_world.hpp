@@ -30,6 +30,7 @@ struct RigidBodyDesc final {
     // solid-sphere approximation (2/5 * mass * radius^2).
     geometry::Vec3 principal_inertia{};
     float restitution{0.15F};
+    float friction{0.65F};
     float linear_damping{0.02F};
     float angular_damping{0.05F};
     float drag_coefficient{0.47F};
@@ -47,6 +48,7 @@ public:
     [[nodiscard]] const geometry::Vec3& principal_inertia() const noexcept { return principal_inertia_; }
     [[nodiscard]] float mass() const noexcept { return 1.0F / inverse_mass_; }
     [[nodiscard]] float collision_radius() const noexcept { return collision_radius_; }
+    [[nodiscard]] float friction() const noexcept { return friction_; }
     [[nodiscard]] bool is_grounded() const noexcept { return grounded_; }
 
 private:
@@ -63,6 +65,7 @@ private:
     float inverse_mass_{1.0F};
     float collision_radius_{0.25F};
     float restitution_{0.15F};
+    float friction_{0.65F};
     float linear_damping_{0.02F};
     float angular_damping_{0.05F};
     float drag_coefficient_{0.47F};
@@ -98,6 +101,7 @@ public:
 
 private:
     void simulate_fixed_step(float delta_seconds);
+    void resolve_body_collisions();
 
     PhysicsSettings settings_;
     std::vector<RigidBody> bodies_;

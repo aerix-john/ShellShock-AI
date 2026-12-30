@@ -37,7 +37,7 @@ struct Quaternion final {
 
     [[nodiscard]] Quaternion normalized() const {
         const float magnitude = length();
-        if (magnitude <= 1.0e-7F) {
+        if (!std::isfinite(magnitude) || magnitude <= 1.0e-7F) {
             throw std::domain_error("Cannot normalize a zero-length Quaternion");
         }
         const float inverse_magnitude = 1.0F / magnitude;

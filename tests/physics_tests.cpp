@@ -220,6 +220,85 @@ void test_off_center_force_creates_torque() {
            "off-centre force also translates the centre of mass");
 }
 
+void test_sphere_collision_and_restitution() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto first_desc = low_drag_body();
+    first_desc.position = {-0.51F, 0.0F, 0.0F};
+    first_desc.linear_velocity = {1.0F, 0.0F, 0.0F};
+    first_desc.collision_radius = 0.5F;
+    first_desc.restitution = 1.0F;
+    first_desc.friction = 0.0F;
+    const auto first = world.add_body(first_desc);
+
+    auto second_desc = first_desc;
+    second_desc.position = {0.51F, 0.0F, 0.0F};
+    second_desc.linear_velocity = {-1.0F, 0.0F, 0.0F};
+    const auto second = world.add_body(second_desc);
+
+    (void)world.step(settings.fixed_delta_seconds);
+
+    expect(world.body(first).linear_velocity().x < 0.0F,
+           "sphere collision reverses the first body's velocity");
+    expect(world.body(second).linear_velocity().x > 0.0F,
+           "sphere collision reverses the second body's velocity");
+    const float distance =
+        (world.body(second).position() - world.body(first).position()).length();
+    expect(distance >= 0.999F, "collision correction separates overlapping spheres");
+}
+
+void test_sphere_contact_friction() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto first_desc = low_drag_body();
+    first_desc.position = {-0.49F, 0.0F, 0.0F};
+    first_desc.linear_velocity = {1.0F, 0.0F, 0.0F};
+    first_desc.collision_radius = 0.5F;
+    first_desc.restitution = 0.0F;
+    first_desc.friction = 0.8F;
+    const auto first = world.add_body(first_desc);
+
+    auto second_desc = first_desc;
+    second_desc.position = {0.49F, 0.0F, 0.0F};
+    second_desc.linear_velocity = {-1.0F, 0.0F, 2.0F};
+    const auto second = world.add_body(second_desc);
+
+    (void)world.step(settings.fixed_delta_seconds);
+
+    const float relative_tangent_speed = std::fabs(
+        world.body(second).linear_velocity().z -
+        world.body(first).linear_velocity().z);
+    expect(relative_tangent_speed < 2.0F,
+           "contact friction reduces tangential relative motion");
+    expect(world.body(first).angular_velocity().y != 0.0F ||
+               world.body(second).angular_velocity().y != 0.0F,
+           "friction impulse can generate body spin");
+}
+
+void test_non_colliding_bodies_remain_independent() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {-5.0F, 0.0F, 0.0F};
+    const auto first = world.add_body(description);
+    description.position = {5.0F, 0.0F, 0.0F};
+    const auto second = world.add_body(description);
+
+    (void)world.step(settings.fixed_delta_seconds);
+    expect(world.body(first).position().x < 0.0F &&
+               world.body(second).position().x > 0.0F,
+           "separated bodies do not influence one another");
+}
+
 void test_inertia_validation() {
     bool rejected = false;
     try {
@@ -267,6 +346,9 @@ int main() {
     test_quaternion_rotation();
     test_torque_and_angular_impulse();
     test_off_center_force_creates_torque();
+    test_sphere_collision_and_restitution();
+    test_sphere_contact_friction();
+    test_non_colliding_bodies_remain_independent();
     test_inertia_validation();
     test_invalid_input_is_rejected();
 
