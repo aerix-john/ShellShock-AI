@@ -3,6 +3,7 @@ add_library(SSRenderer
   src/camera.cpp
   src/mesh.cpp
   src/scene.cpp
+  src/light.cpp
 )
 add_library(ShellShock::Renderer ALIAS SSRenderer)
 

@@ -32,3 +32,8 @@ add_executable(shellshock_render_scene_tests render_scene_tests.cpp)
 target_link_libraries(shellshock_render_scene_tests PRIVATE ShellShock::Renderer)
 ss_configure_target(shellshock_render_scene_tests)
 add_test(NAME shellshock_render_scene_tests COMMAND shellshock_render_scene_tests)
+
+add_executable(shellshock_lighting_tests lighting_tests.cpp)
+target_link_libraries(shellshock_lighting_tests PRIVATE ShellShock::Renderer)
+ss_configure_target(shellshock_lighting_tests)
+add_test(NAME shellshock_lighting_tests COMMAND shellshock_lighting_tests)
