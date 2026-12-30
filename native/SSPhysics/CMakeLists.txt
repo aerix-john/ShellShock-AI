@@ -1,5 +1,6 @@
 add_library(SSPhysics
   src/physics_world.cpp
+  src/buoyancy.cpp
 )
 add_library(ShellShock::Physics ALIAS SSPhysics)
 
