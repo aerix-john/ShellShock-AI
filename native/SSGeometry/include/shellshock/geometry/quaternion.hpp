@@ -2,6 +2,7 @@
 
 #include "shellshock/geometry/vec3.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -31,6 +32,11 @@ struct Quaternion final {
         return w * w + x * x + y * y + z * z;
     }
 
+    [[nodiscard]] constexpr float dot(const Quaternion& rhs) const noexcept {
+        return w * rhs.w + x * rhs.x + y * rhs.y + z * rhs.z;
+    }
+
+
     [[nodiscard]] float length() const noexcept {
         return std::sqrt(length_squared());
     }
@@ -54,6 +60,48 @@ struct Quaternion final {
         const Vec3 imaginary{x, y, z};
         const Vec3 first = imaginary.cross(value) * 2.0F;
         return value + first * w + imaginary.cross(first);
+    }
+
+    [[nodiscard]] static Quaternion slerp(
+        const Quaternion& start,
+        const Quaternion& finish,
+        float alpha) {
+        if (!std::isfinite(alpha)) {
+            throw std::invalid_argument("Quaternion interpolation alpha must be finite");
+        }
+
+        const float t = std::clamp(alpha, 0.0F, 1.0F);
+        const Quaternion a = start.normalized();
+        Quaternion b = finish.normalized();
+        float cosine = a.dot(b);
+
+        // q and -q represent the same orientation. Flip the endpoint so that
+        // interpolation follows the shortest rotational path.
+        if (cosine < 0.0F) {
+            b = {-b.w, -b.x, -b.y, -b.z};
+            cosine = -cosine;
+        }
+        cosine = std::clamp(cosine, -1.0F, 1.0F);
+
+        if (cosine > 0.9995F) {
+            return Quaternion{
+                a.w + (b.w - a.w) * t,
+                a.x + (b.x - a.x) * t,
+                a.y + (b.y - a.y) * t,
+                a.z + (b.z - a.z) * t
+            }.normalized();
+        }
+
+        const float angle = std::acos(cosine);
+        const float sine = std::sin(angle);
+        const float start_weight = std::sin((1.0F - t) * angle) / sine;
+        const float finish_weight = std::sin(t * angle) / sine;
+        return Quaternion{
+            a.w * start_weight + b.w * finish_weight,
+            a.x * start_weight + b.x * finish_weight,
+            a.y * start_weight + b.y * finish_weight,
+            a.z * start_weight + b.z * finish_weight
+        }.normalized();
     }
 
     [[nodiscard]] static Quaternion from_axis_angle(

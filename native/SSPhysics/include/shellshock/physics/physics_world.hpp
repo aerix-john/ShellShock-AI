@@ -21,6 +21,11 @@ struct PhysicsSettings final {
     std::uint32_t max_substeps{16U};
 };
 
+struct RigidBodyTransform final {
+    geometry::Vec3 position{};
+    geometry::Quaternion orientation{};
+};
+
 struct RigidBodyDesc final {
     geometry::Vec3 position{};
     geometry::Vec3 linear_velocity{};
@@ -65,6 +70,7 @@ private:
     geometry::Vec3 previous_position_{};
     geometry::Vec3 linear_velocity_{};
     geometry::Quaternion orientation_{};
+    geometry::Quaternion previous_orientation_{};
     geometry::Vec3 angular_velocity_{};
     geometry::Vec3 accumulated_force_{};
     geometry::Vec3 accumulated_torque_{};
@@ -105,6 +111,8 @@ public:
     // capped to prevent a long pause from causing an unbounded catch-up loop.
     [[nodiscard]] std::uint32_t step(float frame_delta_seconds);
     [[nodiscard]] float interpolation_alpha() const noexcept;
+    // Interpolates the previous/current fixed-step states for smooth rendering.
+    [[nodiscard]] RigidBodyTransform interpolated_transform(BodyId id) const;
     [[nodiscard]] const PhysicsSettings& settings() const noexcept { return settings_; }
 
 private:

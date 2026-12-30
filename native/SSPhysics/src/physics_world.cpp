@@ -99,6 +99,7 @@ RigidBody::RigidBody(const RigidBodyDesc& description)
       previous_position_(description.position),
       linear_velocity_(description.is_static ? geometry::Vec3{} : description.linear_velocity),
       orientation_(description.orientation.normalized()),
+      previous_orientation_(description.orientation.normalized()),
       angular_velocity_(description.is_static ? geometry::Vec3{} : description.angular_velocity),
       principal_inertia_(all_zero(description.principal_inertia)
           ? geometry::Vec3{
@@ -241,6 +242,19 @@ float PhysicsWorld::interpolation_alpha() const noexcept {
     return std::clamp(accumulator_ / settings_.fixed_delta_seconds, 0.0F, 1.0F);
 }
 
+RigidBodyTransform PhysicsWorld::interpolated_transform(BodyId id) const {
+    const auto& target = body(id);
+    const float alpha = interpolation_alpha();
+    return {
+        target.previous_position_ +
+            (target.position_ - target.previous_position_) * alpha,
+        geometry::Quaternion::slerp(
+            target.previous_orientation_,
+            target.orientation_,
+            alpha)
+    };
+}
+
 void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
     for (auto& rigid_body : bodies_) {
         rigid_body.grounded_ = false;
@@ -277,6 +291,7 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         rigid_body.linear_velocity_ =
             rigid_body.linear_velocity_ * std::exp(-rigid_body.linear_damping_ * delta_seconds);
         rigid_body.previous_position_ = rigid_body.position_;
+        rigid_body.previous_orientation_ = rigid_body.orientation_;
         rigid_body.position_ =
             rigid_body.position_ + rigid_body.linear_velocity_ * delta_seconds;
 

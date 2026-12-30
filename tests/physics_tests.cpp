@@ -179,6 +179,45 @@ void test_ground_friction_transitions_sliding_into_rolling() {
            "static friction approaches a no-slip rolling contact");
 }
 
+void test_render_transform_interpolates_position_and_rotation() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    settings.fixed_delta_seconds = 0.1F;
+    settings.max_frame_delta_seconds = 0.25F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 10.0F, 0.0F};
+    description.linear_velocity = {10.0F, 0.0F, 0.0F};
+    description.angular_velocity = {0.0F, 0.0F, 1.0F};
+    description.principal_inertia = {1.0F, 1.0F, 1.0F};
+    const auto id = world.add_body(description);
+
+    (void)world.step(0.15F);
+    const auto interpolated = world.interpolated_transform(id);
+
+    expect(near(world.interpolation_alpha(), 0.5F),
+           "remainder produces half-step interpolation alpha");
+    expect(near(world.body(id).position().x, 1.0F) &&
+               near(interpolated.position.x, 0.5F),
+           "render position interpolates between fixed simulation states");
+
+    const Vec3 rendered_forward =
+        interpolated.orientation.rotate({1.0F, 0.0F, 0.0F});
+    expect(near(rendered_forward.y, std::sin(0.05F), 1.0e-4F),
+           "render orientation uses quaternion spherical interpolation");
+}
+
+void test_quaternion_slerp_uses_shortest_path() {
+    const Quaternion identity{};
+    const Quaternion same_orientation{-1.0F, 0.0F, 0.0F, 0.0F};
+    const Quaternion halfway = Quaternion::slerp(identity, same_orientation, 0.5F);
+    expect(near(std::fabs(halfway.w), 1.0F) &&
+               near(halfway.length(), 1.0F),
+           "equivalent quaternion signs interpolate along the shortest path");
+}
+
 void test_fixed_step_determinism() {
     PhysicsSettings settings;
     settings.ground_height = -1000.0F;
@@ -487,6 +526,8 @@ int main() {
     test_resting_contact_and_friction();
     test_ground_friction_transitions_sliding_into_rolling();
     test_fixed_step_determinism();
+    test_render_transform_interpolates_position_and_rotation();
+    test_quaternion_slerp_uses_shortest_path();
     test_quaternion_rotation();
     test_torque_and_angular_impulse();
     test_off_center_force_creates_torque();
