@@ -26,6 +26,13 @@ cbuffer LightingConstants : register(b1)
     float AmbientPadding;
 };
 
+cbuffer EnvironmentConstants : register(b2)
+{
+    // Diffuse irradiance SH coefficients, pre-convolved with the Lambertian
+    // cosine lobe. Each float4 stores RGB plus padding.
+    float4 DiffuseIrradianceSH[9];
+};
+
 struct PixelInput
 {
     float4 Position : SV_POSITION;
@@ -52,6 +59,32 @@ float GeometrySchlickGGX(float nDotDirection, float roughness)
 {
     float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
     return nDotDirection / max(nDotDirection * (1.0 - k) + k, 1.0e-6);
+}
+
+float3 EvaluateDiffuseIrradianceSH(float3 normal)
+{
+    float x = normal.x;
+    float y = normal.y;
+    float z = normal.z;
+
+    float basis[9];
+    basis[0] = 0.282095;
+    basis[1] = 0.488603 * y;
+    basis[2] = 0.488603 * z;
+    basis[3] = 0.488603 * x;
+    basis[4] = 1.092548 * x * y;
+    basis[5] = 1.092548 * y * z;
+    basis[6] = 0.315392 * (3.0 * z * z - 1.0);
+    basis[7] = 1.092548 * x * z;
+    basis[8] = 0.546274 * (x * x - y * y);
+
+    float3 irradiance = float3(0.0, 0.0, 0.0);
+    [unroll]
+    for (int index = 0; index < 9; ++index)
+    {
+        irradiance += DiffuseIrradianceSH[index].rgb * basis[index];
+    }
+    return max(irradiance, float3(0.0, 0.0, 0.0));
 }
 
 float3 ToneMapACES(float3 color)
@@ -105,9 +138,9 @@ float4 PbrPixelMain(PixelInput input) : SV_TARGET
     float3 diffuse = diffuseWeight * albedo / 3.14159265;
     float3 direct = (diffuse + specular) * LightRadiance * nDotL;
 
-    // Basic diffuse ambient placeholder. Replace with environment-map
-    // irradiance, prefiltered specular cubemap, and a BRDF integration LUT.
-    float3 ambient = albedo * AmbientRadiance * (1.0 - metallic) * ao;
+    float3 diffuseIrradiance = EvaluateDiffuseIrradianceSH(n);
+    float3 ambient = diffuseIrradiance * albedo *
+                     (1.0 - metallic) * ao / 3.14159265;
     float3 displayLinear = ToneMapACES(max(direct + ambient, 0.0));
     float3 displaySRGB = LinearToSRGB(displayLinear);
     return float4(displaySRGB, baseSample.a * BaseColorFactor.a);

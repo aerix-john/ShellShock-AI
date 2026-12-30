@@ -42,3 +42,8 @@ add_executable(shellshock_color_pipeline_tests color_pipeline_tests.cpp)
 target_link_libraries(shellshock_color_pipeline_tests PRIVATE ShellShock::Renderer)
 ss_configure_target(shellshock_color_pipeline_tests)
 add_test(NAME shellshock_color_pipeline_tests COMMAND shellshock_color_pipeline_tests)
+
+add_executable(shellshock_ibl_tests image_based_lighting_tests.cpp)
+target_link_libraries(shellshock_ibl_tests PRIVATE ShellShock::Renderer)
+ss_configure_target(shellshock_ibl_tests)
+add_test(NAME shellshock_ibl_tests COMMAND shellshock_ibl_tests)
