@@ -3,6 +3,7 @@ add_library(SSWorld
   src/environment.cpp
   src/world_streamer.cpp
   src/traffic_signals.cpp
+  src/road_network.cpp
 )
 add_library(ShellShock::World ALIAS SSWorld)
 

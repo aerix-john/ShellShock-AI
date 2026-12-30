@@ -109,3 +109,8 @@ add_executable(shellshock_traffic_signal_tests traffic_signal_tests.cpp)
 target_link_libraries(shellshock_traffic_signal_tests PRIVATE ShellShock::World)
 ss_configure_target(shellshock_traffic_signal_tests)
 add_test(NAME shellshock_traffic_signal_tests COMMAND shellshock_traffic_signal_tests)
+
+add_executable(shellshock_road_network_tests road_network_tests.cpp)
+target_link_libraries(shellshock_road_network_tests PRIVATE ShellShock::World)
+ss_configure_target(shellshock_road_network_tests)
+add_test(NAME shellshock_road_network_tests COMMAND shellshock_road_network_tests)

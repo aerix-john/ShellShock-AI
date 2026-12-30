@@ -13,6 +13,7 @@ struct RouteWaypoint final {
     float arrival_radius{1.0F};
     float dwell_seconds{0.0F};
     world::TrafficSignalId traffic_signal_id{0U};
+    float speed_limit_mps{0.0F};
 };
 
 enum class AgentState {

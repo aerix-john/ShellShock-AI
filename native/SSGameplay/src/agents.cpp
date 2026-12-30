@@ -23,7 +23,9 @@ void validate_route(const std::vector<RouteWaypoint>& route) {
             !std::isfinite(waypoint.arrival_radius) ||
             waypoint.arrival_radius <= 0.0F ||
             !std::isfinite(waypoint.dwell_seconds) ||
-            waypoint.dwell_seconds < 0.0F) {
+            waypoint.dwell_seconds < 0.0F ||
+            !std::isfinite(waypoint.speed_limit_mps) ||
+            waypoint.speed_limit_mps < 0.0F) {
             throw std::invalid_argument("Route contains an invalid waypoint");
         }
     }
@@ -278,6 +280,9 @@ void TrafficAgent::update(float fixed_delta_seconds) {
     const float corner_speed_scale = std::clamp(
         target_distance / tuning_.braking_distance, 0.35F, 1.0F);
     float target_speed = tuning_.target_speed * corner_speed_scale;
+    if (target.speed_limit_mps > 0.0F) {
+        target_speed = std::min(target_speed, target.speed_limit_mps);
+    }
 
     if (!signal_green) {
         const float available_deceleration =

@@ -206,6 +206,35 @@ void test_traffic_agent_stops_at_red_light_and_resumes_on_green() {
            "traffic resumes through the junction after the signal turns green");
 }
 
+void test_traffic_agent_respects_lane_speed_limit() {
+    constexpr float delta = 1.0F / 120.0F;
+    auto world = make_world();
+    auto body = make_agent_body(1200.0F);
+    body.position = {0.0F, 10.0F, 0.0F};
+    body.collision_radius = 1.0F;
+    body.principal_inertia = {200.0F, 200.0F, 200.0F};
+    const auto body_id = world.add_body(body);
+
+    TrafficTuning tuning;
+    tuning.target_speed = 25.0F;
+    tuning.vehicle.maximum_forward_force = 12000.0F;
+    TrafficAgent traffic{
+        world,
+        body_id,
+        {{{0.0F, 10.0F, -100.0F}, 1.0F, 0.0F, 0U, 2.0F}},
+        false,
+        tuning
+    };
+
+    for (int frame = 0; frame < 180; ++frame) {
+        traffic.update(delta);
+        (void)world.step(delta);
+    }
+
+    expect(std::fabs(world.body(body_id).linear_velocity().z) < 2.8F,
+           "traffic agent caps its cruise speed to the road lane limit");
+}
+
 void test_route_agents_reject_invalid_routes_and_deltas() {
     auto world = make_world();
     const auto id = world.add_body(make_agent_body());
@@ -250,6 +279,7 @@ int main() {
     test_traffic_agent_drives_toward_waypoints();
     test_traffic_agent_respects_waypoint_dwell();
     test_traffic_agent_stops_at_red_light_and_resumes_on_green();
+    test_traffic_agent_respects_lane_speed_limit();
     test_route_agents_reject_invalid_routes_and_deltas();
 
     std::cout << "All ShellShock NPC-agent tests passed.\n";
