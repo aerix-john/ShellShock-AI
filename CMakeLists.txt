@@ -14,6 +14,7 @@ add_subdirectory(native/SSFlight)
 add_subdirectory(native/SSArena)
 add_subdirectory(native/SSRenderer)
 add_subdirectory(native/SSWorld)
+add_subdirectory(native/SSGameplay)
 
 if(SS_BUILD_TESTS)
   enable_testing()
