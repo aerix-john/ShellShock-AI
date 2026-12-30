@@ -47,3 +47,8 @@ add_executable(shellshock_ibl_tests image_based_lighting_tests.cpp)
 target_link_libraries(shellshock_ibl_tests PRIVATE ShellShock::Renderer)
 ss_configure_target(shellshock_ibl_tests)
 add_test(NAME shellshock_ibl_tests COMMAND shellshock_ibl_tests)
+
+add_executable(shellshock_texture_tests texture_tests.cpp)
+target_link_libraries(shellshock_texture_tests PRIVATE ShellShock::Renderer)
+ss_configure_target(shellshock_texture_tests)
+add_test(NAME shellshock_texture_tests COMMAND shellshock_texture_tests)

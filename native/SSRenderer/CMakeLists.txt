@@ -6,6 +6,7 @@ add_library(SSRenderer
   src/light.cpp
   src/color_pipeline.cpp
   src/image_based_lighting.cpp
+  src/texture.cpp
 )
 add_library(ShellShock::Renderer ALIAS SSRenderer)
 
