@@ -124,3 +124,8 @@ add_executable(shellshock_buoyancy_tests buoyancy_tests.cpp)
 target_link_libraries(shellshock_buoyancy_tests PRIVATE ShellShock::Physics)
 ss_configure_target(shellshock_buoyancy_tests)
 add_test(NAME shellshock_buoyancy_tests COMMAND shellshock_buoyancy_tests)
+
+add_executable(shellshock_script_tests script_vm_tests.cpp)
+target_link_libraries(shellshock_script_tests PRIVATE ShellShock::Script)
+ss_configure_target(shellshock_script_tests)
+add_test(NAME shellshock_script_tests COMMAND shellshock_script_tests)

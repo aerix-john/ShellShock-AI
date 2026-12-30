@@ -19,6 +19,7 @@ add_subdirectory(native/SSRenderer)
 add_subdirectory(native/SSWorld)
 add_subdirectory(native/SSGameplay)
 add_subdirectory(native/SSSave)
+add_subdirectory(native/SSScript)
 
 if(SS_BUILD_TESTS)
   enable_testing()
