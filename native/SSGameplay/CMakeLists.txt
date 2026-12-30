@@ -3,6 +3,7 @@ add_library(SSGameplay
   src/vehicle_controller.cpp
   src/agents.cpp
   src/mission_director.cpp
+  src/third_person_camera.cpp
 )
 add_library(ShellShock::Gameplay ALIAS SSGameplay)
 
@@ -12,5 +13,5 @@ target_include_directories(SSGameplay
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(SSGameplay PUBLIC ShellShock::Physics)
+target_link_libraries(SSGameplay PUBLIC ShellShock::Physics ShellShock::Renderer)
 ss_configure_target(SSGameplay)

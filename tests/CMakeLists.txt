@@ -82,3 +82,8 @@ add_executable(shellshock_save_tests save_tests.cpp)
 target_link_libraries(shellshock_save_tests PRIVATE ShellShock::Save)
 ss_configure_target(shellshock_save_tests)
 add_test(NAME shellshock_save_tests COMMAND shellshock_save_tests)
+
+add_executable(shellshock_camera_tests third_person_camera_tests.cpp)
+target_link_libraries(shellshock_camera_tests PRIVATE ShellShock::Gameplay)
+ss_configure_target(shellshock_camera_tests)
+add_test(NAME shellshock_camera_tests COMMAND shellshock_camera_tests)
