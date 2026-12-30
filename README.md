@@ -1,6 +1,6 @@
 # ShellShock AI
 
-ShellShock AI is an independent C++ engine and AI competition platform. It is being built around a custom runtime, geometry, physics, rendering, and agent simulation stack rather than an existing game engine.
+ShellShock AI is an original open-world city game and custom C++ engine. Its long-term direction is a large, explorable urban world with driving, pedestrians, traffic, missions, dynamic time and weather, and systemic world simulation. It is being built around its own runtime, geometry, physics, rendering, and gameplay stack rather than an existing game engine or copied franchise assets.
 
 ## Current foundation
 
@@ -9,9 +9,10 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **SSGeometry** 3D vectors, unit-quaternion orientation math, and column-major 4×4 transforms.
 - **SSPhysics** fixed-step rigid-body translation and rotation, smooth interpolated render transforms, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag relative to configurable wind velocity, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, swept continuous collision detection to prevent tunneling, penetration correction, and friction that transfers motion into spin.
 - **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, force-at-arm dynamics, and a normalized throttle/roll/pitch/yaw mixer for simulation agents.
+- **SSWorld** deterministic grid-based world partitioning, streaming-cell deltas, generation-safe entity lifetimes, cell/type queries, and an accelerated pausable day/night clock.
 - **SSArena** checkpoint race courses with directional gate validation, lap progression, crossing-fraction lap timing, multi-participant race sessions, and ranked leaderboards.
 - **SSRenderer** perspective camera/view-projection matrices, sphere/AABB view-frustum culling, procedural indexed UV spheres and hard-edged box meshes with tangents/UVs/bounds, render-scene instance management and visible-item collection, CPU reference implementation of Cook–Torrance/GGX physically based direct lighting, directional/point/spot light sampling with inverse-square and soft-cone attenuation, ACES/Reinhard exposure and tone mapping with sRGB output conversion, 9-coefficient spherical-harmonics diffuse environment lighting, semantic-aware texture mip generation (linear, sRGB, and renormalized normal maps), bilinear/trilinear texture sampling, and repeat/clamp addressing, ambient approximation, and a matching HLSL shader source.
-- **CTest** tests for core math, physics behavior, virtual flight dynamics, and render interpolation.
+- **CTest** tests for core math, physics behavior, virtual flight dynamics, renderer systems, and open-world partition/entity/clock systems.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
 The flight module is a game/simulation model. Its rotor and response values are configurable simulation parameters, not hardware specifications or real-world flight instructions. The ground friction setting is a dimensionless coefficient used with each body's surface friction. The physics milestone remains a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, joints, fluid interaction, and advanced constraint solving remain future work.
@@ -45,8 +46,11 @@ ctest --test-dir build --output-on-failure
 | SSArena | Checkpoint racing, multi-bot sessions, and leaderboards | First implementation |
 | SSRenderer | PBR reference math and HLSL shader source | Early foundation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
+| SSWorld | Open-world partitioning, entity registry, and day/night clock | First implementation |
 | SSAnimation | Animation and rig evaluation | Planned |
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-Next milestones include race participant management and leaderboards, expanded collision shapes and contact manifolds, articulated constraints, and a complete GPU rendering backend with image-based lighting. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+## Open-world game roadmap
+
+The target is an original open-world city experience. The first world milestone provides deterministic sector coordinates, entity identity, and a game clock; it does not yet load city assets or render a playable city. Next gameplay milestones are third-person character movement and camera, arcade vehicle handling, pedestrian/traffic behaviors, mission scripting and save state, weather/time presentation, and district-by-district streaming of actual world content. The aim is to build these as original systems and content, not to reproduce another game's map, story, characters, or assets. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.

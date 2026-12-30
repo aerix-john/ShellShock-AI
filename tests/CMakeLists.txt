@@ -52,3 +52,8 @@ add_executable(shellshock_texture_tests texture_tests.cpp)
 target_link_libraries(shellshock_texture_tests PRIVATE ShellShock::Renderer)
 ss_configure_target(shellshock_texture_tests)
 add_test(NAME shellshock_texture_tests COMMAND shellshock_texture_tests)
+
+add_executable(shellshock_world_tests world_tests.cpp)
+target_link_libraries(shellshock_world_tests PRIVATE ShellShock::World)
+ss_configure_target(shellshock_world_tests)
+add_test(NAME shellshock_world_tests COMMAND shellshock_world_tests)

@@ -1,0 +1,13 @@
+add_library(SSWorld
+  src/world.cpp
+)
+add_library(ShellShock::World ALIAS SSWorld)
+
+target_compile_features(SSWorld PUBLIC cxx_std_20)
+target_include_directories(SSWorld
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(SSWorld PUBLIC ShellShock::Geometry)
+ss_configure_target(SSWorld)
