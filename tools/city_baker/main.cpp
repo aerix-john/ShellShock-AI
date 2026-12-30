@@ -27,9 +27,10 @@ void usage() {
         << "Usage: shellshock_city_baker --output DIR [options]\n"
         << "  --cell-x INT    World cell X (default 0)\n"
         << "  --cell-z INT    World cell Z (default 0)\n"
-        << "  --seed UINT64   Deterministic seed (default 1)\n"
-        << "  --blocks-x UINT Blocks on X axis (default 2)\n"
-        << "  --blocks-z UINT Blocks on Z axis (default 2)\n";
+        << "  --seed UINT64   Deterministic seed (default 42)\n"
+        << "  --blocks-x UINT Blocks on X axis (default 8)\n"
+        << "  --blocks-z UINT Blocks on Z axis (default 8)\n"
+        << "  --help          Show this help\n";
 }
 
 } // namespace
@@ -38,13 +39,17 @@ int main(int argc, char** argv) {
     try {
         std::filesystem::path output_root;
         shellshock::world::CityDistrictConfig config;
-        config.blocks_x = 2U;
-        config.blocks_z = 2U;
-        config.block_width = 85.0F;
-        config.block_depth = 85.0F;
-        config.road_width = 16.0F;
-        config.sidewalk_width = 3.0F;
-        config.building_setback = 4.0F;
+        // A larger, denser default district makes the first bake useful as a
+        // city-scale layout rather than a tiny four-block test scene.
+        config.blocks_x = 8U;
+        config.blocks_z = 8U;
+        config.block_width = 110.0F;
+        config.block_depth = 110.0F;
+        config.road_width = 18.0F;
+        config.sidewalk_width = 4.0F;
+        config.building_setback = 5.0F;
+        config.minimum_floors = 2U;
+        config.maximum_floors = 32U;
 
         for (int index = 1; index < argc; ++index) {
             const std::string_view option{argv[index]};
@@ -78,7 +83,7 @@ int main(int argc, char** argv) {
             throw std::invalid_argument("--output is required");
         }
 
-        constexpr float cell_size = 256.0F;
+        constexpr float cell_size = 1024.0F;
         config.origin = {
             static_cast<float>(config.cell.x) * cell_size,
             0.0F,
@@ -95,7 +100,8 @@ int main(int argc, char** argv) {
             << "Baked " << config.cell.x << ',' << config.cell.z
             << ": " << district.buildings.size() << " buildings, "
             << district.street_props.size() << " street props, "
-            << district.intersections.size() << " intersections.\n"
+            << district.intersections.size() << " intersections, "
+            << district.roads.stats().directed_lane_count << " directed road lanes.\n"
             << "Output: " << directory.string() << '\n'
             << "Pack with: python tools/asset_pipeline/pack_world.py --source "
             << output_root.string()
