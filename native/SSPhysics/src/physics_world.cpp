@@ -94,9 +94,9 @@ void validate_body(const RigidBodyDesc& description) {
 
 RigidBody::RigidBody(const RigidBodyDesc& description)
     : position_(description.position),
-      linear_velocity_(description.linear_velocity),
+      linear_velocity_(description.is_static ? geometry::Vec3{} : description.linear_velocity),
       orientation_(description.orientation.normalized()),
-      angular_velocity_(description.angular_velocity),
+      angular_velocity_(description.is_static ? geometry::Vec3{} : description.angular_velocity),
       principal_inertia_(all_zero(description.principal_inertia)
           ? geometry::Vec3{
                 0.4F * description.mass * description.collision_radius * description.collision_radius,
@@ -104,7 +104,7 @@ RigidBody::RigidBody(const RigidBodyDesc& description)
                 0.4F * description.mass * description.collision_radius * description.collision_radius
             }
           : description.principal_inertia),
-      inverse_mass_(1.0F / description.mass),
+      inverse_mass_(description.is_static ? 0.0F : 1.0F / description.mass),
       collision_radius_(description.collision_radius),
       restitution_(description.restitution),
       friction_(description.friction),
@@ -113,7 +113,8 @@ RigidBody::RigidBody(const RigidBodyDesc& description)
       drag_coefficient_(description.drag_coefficient),
       frontal_area_(description.frontal_area),
       air_density_(description.air_density),
-      affected_by_gravity_(description.affected_by_gravity) {}
+      affected_by_gravity_(description.affected_by_gravity),
+      is_static_(description.is_static) {}
 
 PhysicsWorld::PhysicsWorld(PhysicsSettings settings)
     : settings_(settings) {
@@ -152,6 +153,9 @@ void PhysicsWorld::apply_force(BodyId id, const geometry::Vec3& force) {
         throw std::invalid_argument("Force must contain finite values");
     }
     auto& target = body(id);
+    if (target.is_static_) {
+        return;
+    }
     target.accumulated_force_ = target.accumulated_force_ + force;
 }
 
@@ -163,6 +167,9 @@ void PhysicsWorld::apply_force_at_point(
         throw std::invalid_argument("Force and offset must contain finite values");
     }
     auto& target = body(id);
+    if (target.is_static_) {
+        return;
+    }
     target.accumulated_force_ = target.accumulated_force_ + force;
     target.accumulated_torque_ =
         target.accumulated_torque_ + world_offset_from_center.cross(force);
@@ -173,6 +180,9 @@ void PhysicsWorld::apply_torque(BodyId id, const geometry::Vec3& torque) {
         throw std::invalid_argument("Torque must contain finite values");
     }
     auto& target = body(id);
+    if (target.is_static_) {
+        return;
+    }
     target.accumulated_torque_ = target.accumulated_torque_ + torque;
 }
 
@@ -181,6 +191,9 @@ void PhysicsWorld::apply_impulse(BodyId id, const geometry::Vec3& impulse) {
         throw std::invalid_argument("Impulse must contain finite values");
     }
     auto& target = body(id);
+    if (target.is_static_) {
+        return;
+    }
     target.linear_velocity_ = target.linear_velocity_ + impulse * target.inverse_mass_;
 }
 
@@ -189,6 +202,9 @@ void PhysicsWorld::apply_angular_impulse(BodyId id, const geometry::Vec3& angula
         throw std::invalid_argument("Angular impulse must contain finite values");
     }
     auto& target = body(id);
+    if (target.is_static_) {
+        return;
+    }
     target.angular_velocity_ = target.angular_velocity_ +
         angular_acceleration(target.orientation_, angular_impulse, target.principal_inertia_);
 }
@@ -227,6 +243,11 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
 
     for (auto& rigid_body : bodies_) {
         rigid_body.grounded_ = false;
+        if (rigid_body.is_static_) {
+            rigid_body.accumulated_force_ = {};
+            rigid_body.accumulated_torque_ = {};
+            continue;
+        }
 
         geometry::Vec3 acceleration = rigid_body.affected_by_gravity_
             ? settings_.gravity
@@ -348,14 +369,16 @@ void PhysicsWorld::resolve_body_collisions() {
             float normal_impulse_magnitude = 0.0F;
 
             if (normal_speed < 0.0F) {
-                const geometry::Vec3 first_normal_arm =
-                    angular_acceleration(first.orientation_,
-                                         first_offset.cross(normal),
-                                         first.principal_inertia_);
-                const geometry::Vec3 second_normal_arm =
-                    angular_acceleration(second.orientation_,
-                                         second_offset.cross(normal),
-                                         second.principal_inertia_);
+                const geometry::Vec3 first_normal_arm = first.is_static_
+                    ? geometry::Vec3{}
+                    : angular_acceleration(first.orientation_,
+                                           first_offset.cross(normal),
+                                           first.principal_inertia_);
+                const geometry::Vec3 second_normal_arm = second.is_static_
+                    ? geometry::Vec3{}
+                    : angular_acceleration(second.orientation_,
+                                           second_offset.cross(normal),
+                                           second.principal_inertia_);
                 const float angular_effect = normal.dot(
                     first_normal_arm.cross(first_offset) +
                     second_normal_arm.cross(second_offset));
@@ -370,16 +393,20 @@ void PhysicsWorld::resolve_body_collisions() {
                         first.linear_velocity_ - normal_impulse * first.inverse_mass_;
                     second.linear_velocity_ =
                         second.linear_velocity_ + normal_impulse * second.inverse_mass_;
-                    first.angular_velocity_ =
-                        first.angular_velocity_ -
-                        angular_acceleration(first.orientation_,
-                                             first_offset.cross(normal_impulse),
-                                             first.principal_inertia_);
-                    second.angular_velocity_ =
-                        second.angular_velocity_ +
-                        angular_acceleration(second.orientation_,
-                                             second_offset.cross(normal_impulse),
-                                             second.principal_inertia_);
+                    if (!first.is_static_) {
+                        first.angular_velocity_ =
+                            first.angular_velocity_ -
+                            angular_acceleration(first.orientation_,
+                                                 first_offset.cross(normal_impulse),
+                                                 first.principal_inertia_);
+                    }
+                    if (!second.is_static_) {
+                        second.angular_velocity_ =
+                            second.angular_velocity_ +
+                            angular_acceleration(second.orientation_,
+                                                 second_offset.cross(normal_impulse),
+                                                 second.principal_inertia_);
+                    }
 
                     const geometry::Vec3 first_after =
                         first.linear_velocity_ + first.angular_velocity_.cross(first_offset);
@@ -393,14 +420,16 @@ void PhysicsWorld::resolve_body_collisions() {
                     if (tangent_speed_squared > 1.0e-10F) {
                         const geometry::Vec3 tangent =
                             tangent_velocity * (1.0F / std::sqrt(tangent_speed_squared));
-                        const geometry::Vec3 first_tangent_arm =
-                            angular_acceleration(first.orientation_,
-                                                 first_offset.cross(tangent),
-                                                 first.principal_inertia_);
-                        const geometry::Vec3 second_tangent_arm =
-                            angular_acceleration(second.orientation_,
-                                                 second_offset.cross(tangent),
-                                                 second.principal_inertia_);
+                        const geometry::Vec3 first_tangent_arm = first.is_static_
+                            ? geometry::Vec3{}
+                            : angular_acceleration(first.orientation_,
+                                                   first_offset.cross(tangent),
+                                                   first.principal_inertia_);
+                        const geometry::Vec3 second_tangent_arm = second.is_static_
+                            ? geometry::Vec3{}
+                            : angular_acceleration(second.orientation_,
+                                                   second_offset.cross(tangent),
+                                                   second.principal_inertia_);
                         const float tangent_angular_effect = tangent.dot(
                             first_tangent_arm.cross(first_offset) +
                             second_tangent_arm.cross(second_offset));
@@ -424,16 +453,20 @@ void PhysicsWorld::resolve_body_collisions() {
                                 first.linear_velocity_ - friction_impulse * first.inverse_mass_;
                             second.linear_velocity_ =
                                 second.linear_velocity_ + friction_impulse * second.inverse_mass_;
-                            first.angular_velocity_ =
-                                first.angular_velocity_ -
-                                angular_acceleration(first.orientation_,
-                                                     first_offset.cross(friction_impulse),
-                                                     first.principal_inertia_);
-                            second.angular_velocity_ =
-                                second.angular_velocity_ +
-                                angular_acceleration(second.orientation_,
-                                                     second_offset.cross(friction_impulse),
-                                                     second.principal_inertia_);
+                            if (!first.is_static_) {
+                                first.angular_velocity_ =
+                                    first.angular_velocity_ -
+                                    angular_acceleration(first.orientation_,
+                                                         first_offset.cross(friction_impulse),
+                                                         first.principal_inertia_);
+                            }
+                            if (!second.is_static_) {
+                                second.angular_velocity_ =
+                                    second.angular_velocity_ +
+                                    angular_acceleration(second.orientation_,
+                                                         second_offset.cross(friction_impulse),
+                                                         second.principal_inertia_);
+                            }
                         }
                     }
                 }

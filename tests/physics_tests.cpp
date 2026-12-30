@@ -299,6 +299,54 @@ void test_non_colliding_bodies_remain_independent() {
            "separated bodies do not influence one another");
 }
 
+void test_static_body_is_immovable_and_collidable() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto moving_description = low_drag_body();
+    moving_description.position = {-0.505F, 0.0F, 0.0F};
+    moving_description.linear_velocity = {1.0F, 0.0F, 0.0F};
+    moving_description.collision_radius = 0.5F;
+    moving_description.restitution = 1.0F;
+    moving_description.friction = 0.0F;
+    const auto moving = world.add_body(moving_description);
+
+    auto obstacle_description = low_drag_body();
+    obstacle_description.position = {0.505F, 0.0F, 0.0F};
+    obstacle_description.collision_radius = 0.5F;
+    obstacle_description.restitution = 1.0F;
+    obstacle_description.friction = 0.0F;
+    obstacle_description.is_static = true;
+    obstacle_description.linear_velocity = {50.0F, 0.0F, 0.0F};
+    const auto obstacle = world.add_body(obstacle_description);
+
+    (void)world.step(settings.fixed_delta_seconds);
+    world.apply_impulse(obstacle, {100.0F, 0.0F, 0.0F});
+
+    expect(world.body(moving).linear_velocity().x < 0.0F,
+           "dynamic body bounces away from a static obstacle");
+    expect(near(world.body(obstacle).position().x, 0.505F) &&
+               near(world.body(obstacle).linear_velocity().x, 0.0F),
+           "static obstacle does not move or accept impulses");
+    expect(world.body(obstacle).is_static() && std::isinf(world.body(obstacle).mass()),
+           "static body reports immovable mass semantics");
+}
+
+void test_static_body_ignores_gravity() {
+    PhysicsWorld world;
+    auto description = low_drag_body();
+    description.position = {0.0F, 10.0F, 0.0F};
+    description.is_static = true;
+    const auto id = world.add_body(description);
+
+    (void)world.step(1.0F / 60.0F);
+    expect(near(world.body(id).position().y, 10.0F) &&
+               near(world.body(id).linear_velocity().y, 0.0F),
+           "static body is unaffected by gravity");
+}
+
 void test_gyroscopic_precession_for_asymmetric_body() {
     PhysicsSettings settings;
     settings.gravity = {};
@@ -367,6 +415,8 @@ int main() {
     test_sphere_contact_friction();
     test_non_colliding_bodies_remain_independent();
     test_gyroscopic_precession_for_asymmetric_body();
+    test_static_body_is_immovable_and_collidable();
+    test_static_body_ignores_gravity();
     test_inertia_validation();
     test_invalid_input_is_rejected();
 

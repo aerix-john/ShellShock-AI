@@ -4,6 +4,7 @@
 #include "shellshock/geometry/vec3.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 namespace shellshock::physics {
@@ -37,6 +38,7 @@ struct RigidBodyDesc final {
     float frontal_area{0.05F};
     float air_density{1.225F};
     bool affected_by_gravity{true};
+    bool is_static{false};
 };
 
 class RigidBody final {
@@ -46,7 +48,10 @@ public:
     [[nodiscard]] const geometry::Quaternion& orientation() const noexcept { return orientation_; }
     [[nodiscard]] const geometry::Vec3& angular_velocity() const noexcept { return angular_velocity_; }
     [[nodiscard]] const geometry::Vec3& principal_inertia() const noexcept { return principal_inertia_; }
-    [[nodiscard]] float mass() const noexcept { return 1.0F / inverse_mass_; }
+    [[nodiscard]] float mass() const noexcept {
+        return is_static_ ? std::numeric_limits<float>::infinity() : 1.0F / inverse_mass_;
+    }
+    [[nodiscard]] bool is_static() const noexcept { return is_static_; }
     [[nodiscard]] float collision_radius() const noexcept { return collision_radius_; }
     [[nodiscard]] float friction() const noexcept { return friction_; }
     [[nodiscard]] bool is_grounded() const noexcept { return grounded_; }
@@ -72,6 +77,7 @@ private:
     float frontal_area_{0.05F};
     float air_density_{1.225F};
     bool affected_by_gravity_{true};
+    bool is_static_{false};
     bool grounded_{false};
 };
 

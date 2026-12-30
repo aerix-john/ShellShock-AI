@@ -7,11 +7,11 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **C++20** native engine libraries and CMake build configuration.
 - **SSCore** engine identity and foundational runtime target.
 - **SSGeometry** 3D vectors and unit-quaternion orientation math.
-- **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag, ground-plane response, sphere-to-sphere collision impulses, penetration correction, and friction that transfers motion into spin.
+- **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, penetration correction, and friction that transfers motion into spin.
 - **CTest** tests for core math and physics behavior.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. A spatial broad phase, box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
+The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. A spatial broad phase, box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
 
 ## Build
 
