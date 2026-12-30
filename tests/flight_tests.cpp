@@ -11,6 +11,7 @@ namespace {
 
 using shellshock::flight::Quadrotor;
 using shellshock::flight::QuadrotorConfig;
+using shellshock::flight::FlightControlInput;
 using shellshock::physics::PhysicsSettings;
 using shellshock::physics::PhysicsWorld;
 using shellshock::physics::RigidBodyDesc;
@@ -117,6 +118,58 @@ void test_differential_thrust_creates_roll_torque() {
            "differential thrust creates a roll response");
 }
 
+void test_agent_control_inputs_mix_into_rotor_commands() {
+    auto world = make_world();
+    RigidBodyDesc body_description;
+    const auto body_id = world.add_body(body_description);
+    Quadrotor quadrotor{world, body_id};
+
+    quadrotor.set_control_inputs({0.5F, 1.0F, 0.0F, 0.0F});
+    const auto roll_commands = quadrotor.motor_commands();
+    expect(near(roll_commands[0], 0.25F) &&
+               near(roll_commands[1], 0.75F) &&
+               near(roll_commands[2], 0.75F) &&
+               near(roll_commands[3], 0.25F),
+           "roll request increases thrust on the positive-X side");
+
+    quadrotor.set_control_inputs({0.5F, 0.0F, 1.0F, 0.0F});
+    const auto pitch_commands = quadrotor.motor_commands();
+    expect(near(pitch_commands[0], 0.75F) &&
+               near(pitch_commands[1], 0.75F) &&
+               near(pitch_commands[2], 0.25F) &&
+               near(pitch_commands[3], 0.25F),
+           "pitch request maps through rotor front-back positions");
+
+    quadrotor.set_control_inputs({0.5F, 0.0F, 0.0F, 1.0F});
+    const auto yaw_commands = quadrotor.motor_commands();
+    expect(near(yaw_commands[0], 0.25F) &&
+               near(yaw_commands[1], 0.75F) &&
+               near(yaw_commands[2], 0.25F) &&
+               near(yaw_commands[3], 0.75F),
+           "yaw request counter-biases alternating rotor directions");
+}
+
+void test_control_inputs_are_clamped_and_validated() {
+    auto world = make_world();
+    RigidBodyDesc body_description;
+    const auto body_id = world.add_body(body_description);
+    Quadrotor quadrotor{world, body_id};
+
+    quadrotor.set_control_inputs({0.95F, 1.0F, 1.0F, 1.0F});
+    for (const float command : quadrotor.motor_commands()) {
+        expect(command >= 0.0F && command <= 1.0F,
+               "mixed motor command is saturated to the normalized range");
+    }
+
+    bool rejected = false;
+    try {
+        quadrotor.set_control_inputs({0.5F, 1.2F, 0.0F, 0.0F});
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    expect(rejected, "out-of-range attitude request is rejected");
+}
+
 void test_invalid_motor_commands_are_rejected() {
     auto world = make_world();
     RigidBodyDesc body_description;
@@ -155,6 +208,8 @@ int main() {
     test_motor_spool_response();
     test_balanced_rotors_produce_lift_without_rotation();
     test_differential_thrust_creates_roll_torque();
+    test_agent_control_inputs_mix_into_rotor_commands();
+    test_control_inputs_are_clamped_and_validated();
     test_invalid_motor_commands_are_rejected();
     test_static_body_cannot_be_a_quadrotor();
 

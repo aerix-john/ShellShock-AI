@@ -1,5 +1,6 @@
 #include "shellshock/flight/quadrotor.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -14,7 +15,10 @@ namespace {
 
 void validate_config(const QuadrotorConfig& config) {
     if (!std::isfinite(config.motor_spool_seconds) ||
-        config.motor_spool_seconds <= 0.0F) {
+        config.motor_spool_seconds <= 0.0F ||
+        !std::isfinite(config.control_mix) ||
+        config.control_mix < 0.0F ||
+        config.control_mix > 1.0F) {
         throw std::invalid_argument("Motor spool time must be finite and positive");
     }
 
@@ -54,6 +58,43 @@ void Quadrotor::set_motor_commands(
         }
     }
     motor_commands_ = commands;
+}
+
+void Quadrotor::set_control_inputs(const FlightControlInput& input) {
+    if (!std::isfinite(input.throttle) ||
+        !std::isfinite(input.roll) ||
+        !std::isfinite(input.pitch) ||
+        !std::isfinite(input.yaw) ||
+        input.throttle < 0.0F || input.throttle > 1.0F ||
+        std::fabs(input.roll) > 1.0F ||
+        std::fabs(input.pitch) > 1.0F ||
+        std::fabs(input.yaw) > 1.0F) {
+        throw std::invalid_argument("Flight control inputs are outside their normalized ranges");
+    }
+
+    float max_x = 0.0F;
+    float max_z = 0.0F;
+    for (const auto& rotor : config_.rotors) {
+        max_x = std::max(max_x, std::fabs(rotor.local_position.x));
+        max_z = std::max(max_z, std::fabs(rotor.local_position.z));
+    }
+
+    std::array<float, rotor_count> mixed_commands{};
+    for (std::size_t index = 0U; index < rotor_count; ++index) {
+        const auto& rotor = config_.rotors[index];
+        const float roll_term = max_x > 1.0e-6F
+            ? input.roll * rotor.local_position.x / max_x
+            : 0.0F;
+        const float pitch_term = max_z > 1.0e-6F
+            ? -input.pitch * rotor.local_position.z / max_z
+            : 0.0F;
+        const float yaw_term = -input.yaw * rotor.spin_direction;
+        const float correction = config_.control_mix *
+            (roll_term + pitch_term + yaw_term);
+        mixed_commands[index] = std::clamp(input.throttle + correction, 0.0F, 1.0F);
+    }
+
+    set_motor_commands(mixed_commands);
 }
 
 void Quadrotor::update_actuators(float delta_seconds) {

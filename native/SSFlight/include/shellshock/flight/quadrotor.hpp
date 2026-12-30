@@ -18,6 +18,13 @@ struct RotorConfig final {
     float max_reaction_torque{0.08F};
 };
 
+struct FlightControlInput final {
+    float throttle{0.0F};
+    float roll{0.0F};
+    float pitch{0.0F};
+    float yaw{0.0F};
+};
+
 struct QuadrotorConfig final {
     std::array<RotorConfig, rotor_count> rotors{{
         {{-0.2F, 0.0F, -0.2F},  1.0F, 8.0F, 0.08F},
@@ -27,6 +34,7 @@ struct QuadrotorConfig final {
     }};
     // First-order motor response time constant, in simulation seconds.
     float motor_spool_seconds{0.08F};
+    float control_mix{0.25F};
 };
 
 class Quadrotor final {
@@ -38,6 +46,11 @@ public:
 
     // Commands are normalized virtual motor requests in the inclusive [0, 1] range.
     void set_motor_commands(const std::array<float, rotor_count>& commands);
+
+    // Mix normalized throttle and attitude-axis requests into the four virtual
+    // motor commands. Positive roll is about local +Z, pitch about local +X,
+    // and yaw about local +Y.
+    void set_control_inputs(const FlightControlInput& input);
 
     // Apply motor thrust and reaction torque for one simulation interval.
     // Call PhysicsWorld::step with the same fixed interval after this method.

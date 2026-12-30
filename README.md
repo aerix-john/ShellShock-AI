@@ -8,7 +8,7 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **SSCore** engine identity and foundational runtime target.
 - **SSGeometry** 3D vectors and unit-quaternion orientation math.
 - **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, swept continuous collision detection to prevent tunneling, penetration correction, and friction that transfers motion into spin.
-- **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, and force-at-arm dynamics.
+- **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, force-at-arm dynamics, and a normalized throttle/roll/pitch/yaw mixer for simulation agents.
 - **CTest** tests for core math, physics behavior, and virtual flight dynamics.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
