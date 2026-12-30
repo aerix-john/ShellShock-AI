@@ -1,4 +1,6 @@
 #include "shellshock/renderer/pbr.hpp"
+#include "shellshock/renderer/camera.hpp"
+#include "shellshock/geometry/mat4.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -24,6 +26,10 @@ bool finite(const Vec3& value) {
     return std::isfinite(value.x) &&
            std::isfinite(value.y) &&
            std::isfinite(value.z);
+}
+
+bool near(float lhs, float rhs, float tolerance = 1.0e-4F) {
+    return std::fabs(lhs - rhs) <= tolerance;
 }
 
 void test_direct_light_is_finite_and_positive() {
@@ -129,6 +135,90 @@ void test_invalid_material_and_directions_are_rejected() {
     expect(rejected_direction, "zero-length normal is rejected");
 }
 
+void test_matrix_translation_scale_and_rotation() {
+    using shellshock::geometry::Mat4;
+    using shellshock::geometry::Quaternion;
+
+    const Mat4 world =
+        Mat4::translation({1.0F, 0.0F, 0.0F}) *
+        Mat4::scale({2.0F, 2.0F, 2.0F});
+    const Vec3 transformed = world.transform_point({1.0F, 1.0F, 1.0F});
+    expect(near(transformed.x, 3.0F) &&
+               near(transformed.y, 2.0F) &&
+               near(transformed.z, 2.0F),
+           "column-major transforms compose in expected order");
+
+    const Mat4 rotation = Mat4::rotation(
+        Quaternion::from_axis_angle({0.0F, 1.0F, 0.0F}, 1.57079632679F));
+    const Vec3 rotated = rotation.transform_vector({1.0F, 0.0F, 0.0F});
+    expect(near(rotated.x, 0.0F) && near(rotated.z, -1.0F),
+           "quaternion rotation converts to a matrix correctly");
+}
+
+void test_perspective_depth_range_and_look_at() {
+    using shellshock::geometry::Mat4;
+
+    const Mat4 projection = Mat4::perspective(
+        1.57079632679F, 1.0F, 1.0F, 10.0F);
+    const Vec3 near_clip = projection.transform_point({0.0F, 0.0F, -1.0F});
+    const Vec3 far_clip = projection.transform_point({0.0F, 0.0F, -10.0F});
+    expect(near(near_clip.z, 0.0F) && near(far_clip.z, 1.0F),
+           "right-handed perspective maps near/far to zero-to-one depth");
+
+    const Mat4 view = Mat4::look_at(
+        {0.0F, 0.0F, 5.0F},
+        {0.0F, 0.0F, 0.0F},
+        {0.0F, 1.0F, 0.0F});
+    const Vec3 camera_origin = view.transform_point({0.0F, 0.0F, 5.0F});
+    const Vec3 target_in_view = view.transform_point({0.0F, 0.0F, 0.0F});
+    expect(near(camera_origin.length(), 0.0F) &&
+               near(target_in_view.z, -5.0F),
+           "look-at view maps camera to origin and target down negative Z");
+}
+
+void test_perspective_camera_updates_matrices() {
+    using shellshock::renderer::PerspectiveCamera;
+
+    PerspectiveCamera camera;
+    camera.set_pose(
+        {2.0F, 3.0F, 5.0F},
+        {0.0F, 0.0F, 0.0F},
+        {0.0F, 1.0F, 0.0F});
+    camera.set_aspect_ratio(2.0F);
+
+    expect(near(camera.settings().aspect_ratio, 2.0F),
+           "camera updates aspect ratio");
+    const auto expected = camera.projection_matrix() * camera.view_matrix();
+    expect(camera.view_projection_matrix() == expected,
+           "camera exposes projection multiplied by view");
+}
+
+void test_invalid_camera_matrices_are_rejected() {
+    using shellshock::geometry::Mat4;
+    using shellshock::renderer::CameraSettings;
+    using shellshock::renderer::PerspectiveCamera;
+
+    bool rejected_projection = false;
+    try {
+        (void)Mat4::perspective(1.0F, 1.0F, 10.0F, 1.0F);
+    } catch (const std::invalid_argument&) {
+        rejected_projection = true;
+    }
+    expect(rejected_projection, "invalid near/far ordering is rejected");
+
+    bool rejected_view = false;
+    try {
+        CameraSettings settings;
+        settings.target = settings.position;
+        PerspectiveCamera camera{settings};
+        (void)camera;
+    } catch (const std::domain_error&) {
+        rejected_view = true;
+    }
+    expect(rejected_view, "camera cannot look at its own position");
+}
+
+
 } // namespace
 
 int main() {
@@ -139,6 +229,11 @@ int main() {
     test_ambient_occlusion_scales_ambient_approximation();
     test_invalid_material_and_directions_are_rejected();
 
+
+    test_matrix_translation_scale_and_rotation();
+    test_perspective_depth_range_and_look_at();
+    test_perspective_camera_updates_matrices();
+    test_invalid_camera_matrices_are_rejected();
     std::cout << "All ShellShock renderer tests passed.\n";
     return EXIT_SUCCESS;
 }
