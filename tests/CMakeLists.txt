@@ -72,3 +72,8 @@ add_executable(shellshock_mission_tests mission_tests.cpp)
 target_link_libraries(shellshock_mission_tests PRIVATE ShellShock::Gameplay)
 ss_configure_target(shellshock_mission_tests)
 add_test(NAME shellshock_mission_tests COMMAND shellshock_mission_tests)
+
+add_executable(shellshock_environment_tests environment_tests.cpp)
+target_link_libraries(shellshock_environment_tests PRIVATE ShellShock::World)
+ss_configure_target(shellshock_environment_tests)
+add_test(NAME shellshock_environment_tests COMMAND shellshock_environment_tests)

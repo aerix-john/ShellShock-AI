@@ -1,5 +1,6 @@
 add_library(SSWorld
   src/world.cpp
+  src/environment.cpp
 )
 add_library(ShellShock::World ALIAS SSWorld)
 

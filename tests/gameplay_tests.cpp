@@ -24,10 +24,6 @@ void expect(bool condition, std::string_view message) {
     }
 }
 
-bool near(float lhs, float rhs, float tolerance = 1.0e-3F) {
-    return std::fabs(lhs - rhs) <= tolerance;
-}
-
 PhysicsWorld make_world() {
     PhysicsSettings settings;
     settings.gravity = {};
