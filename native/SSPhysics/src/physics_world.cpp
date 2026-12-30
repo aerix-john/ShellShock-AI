@@ -1,6 +1,7 @@
 #include "shellshock/physics/physics_world.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -338,15 +339,43 @@ void PhysicsWorld::resolve_body_collisions() {
     constexpr float position_slop = 1.0e-3F;
     constexpr float position_correction_percent = 0.8F;
 
-    for (std::size_t first_index = 0; first_index < bodies_.size(); ++first_index) {
-        for (std::size_t second_index = first_index + 1U;
-             second_index < bodies_.size(); ++second_index) {
-            auto& first = bodies_[first_index];
-            auto& second = bodies_[second_index];
+    // Sweep-and-prune broad phase: sort sphere bounds on X, then only run
+    // the narrow phase for pairs whose X intervals overlap.
+    std::vector<std::size_t> sorted_body_indices(bodies_.size());
+    for (std::size_t index = 0; index < sorted_body_indices.size(); ++index) {
+        sorted_body_indices[index] = index;
+    }
+    std::sort(
+        sorted_body_indices.begin(),
+        sorted_body_indices.end(),
+        [this](std::size_t lhs, std::size_t rhs) {
+            const float lhs_min_x =
+                bodies_[lhs].position_.x - bodies_[lhs].collision_radius_;
+            const float rhs_min_x =
+                bodies_[rhs].position_.x - bodies_[rhs].collision_radius_;
+            return lhs_min_x == rhs_min_x ? lhs < rhs : lhs_min_x < rhs_min_x;
+        });
+
+    for (std::size_t sorted_first = 0; sorted_first < sorted_body_indices.size(); ++sorted_first) {
+        auto& first = bodies_[sorted_body_indices[sorted_first]];
+        const float first_max_x = first.position_.x + first.collision_radius_;
+
+        for (std::size_t sorted_second = sorted_first + 1U;
+             sorted_second < sorted_body_indices.size(); ++sorted_second) {
+            auto& second = bodies_[sorted_body_indices[sorted_second]];
+            const float second_min_x = second.position_.x - second.collision_radius_;
+            if (second_min_x > first_max_x) {
+                break;
+            }
 
             const geometry::Vec3 separation = second.position_ - first.position_;
-            const float distance_squared = separation.dot(separation);
             const float radius_sum = first.collision_radius_ + second.collision_radius_;
+            if (std::fabs(separation.y) > radius_sum ||
+                std::fabs(separation.z) > radius_sum) {
+                continue;
+            }
+
+            const float distance_squared = separation.dot(separation);
             if (distance_squared >= radius_sum * radius_sum) {
                 continue;
             }

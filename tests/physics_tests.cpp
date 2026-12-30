@@ -299,6 +299,25 @@ void test_non_colliding_bodies_remain_independent() {
            "separated bodies do not influence one another");
 }
 
+void test_sweep_and_prune_sparse_scene() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    constexpr std::size_t body_count = 128U;
+    for (std::size_t index = 0; index < body_count; ++index) {
+        auto description = low_drag_body();
+        description.position = {static_cast<float>(index) * 2.0F, 5.0F, 0.0F};
+        (void)world.add_body(description);
+    }
+
+    (void)world.step(settings.fixed_delta_seconds);
+    expect(near(world.body(0U).position().x, 0.0F) &&
+               near(world.body(127U).position().x, 254.0F),
+           "sweep-and-prune preserves independent sparse bodies");
+}
+
 void test_static_body_is_immovable_and_collidable() {
     PhysicsSettings settings;
     settings.gravity = {};
@@ -415,6 +434,7 @@ int main() {
     test_sphere_contact_friction();
     test_non_colliding_bodies_remain_independent();
     test_gyroscopic_precession_for_asymmetric_body();
+    test_sweep_and_prune_sparse_scene();
     test_static_body_is_immovable_and_collidable();
     test_static_body_ignores_gravity();
     test_inertia_validation();
