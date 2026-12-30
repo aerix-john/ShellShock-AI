@@ -11,7 +11,7 @@ JobSystem::JobSystem(std::size_t worker_count) {
         const std::size_t detected = hardware_threads > 1U
             ? static_cast<std::size_t>(hardware_threads - 1U)
             : 1U;
-        worker_count = std::min(detected, 16U);
+        worker_count = std::min(detected, static_cast<std::size_t>(16U));
     }
     if (worker_count == 0U) {
         throw std::invalid_argument("JobSystem requires at least one worker");
