@@ -89,6 +89,7 @@ private:
     TrafficTuning tuning_;
     ArcadeVehicleController vehicle_;
     std::size_t waypoint_index_{0U};
+    float wait_remaining_{0.0F};
     AgentState state_{AgentState::FollowingRoute};
 };
 

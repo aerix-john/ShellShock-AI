@@ -2,6 +2,7 @@ add_library(SSGameplay
   src/character_motor.cpp
   src/vehicle_controller.cpp
   src/agents.cpp
+  src/mission_director.cpp
 )
 add_library(ShellShock::Gameplay ALIAS SSGameplay)
 
