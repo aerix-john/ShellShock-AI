@@ -22,3 +22,8 @@ add_executable(shellshock_renderer_tests renderer_tests.cpp)
 target_link_libraries(shellshock_renderer_tests PRIVATE ShellShock::Renderer)
 ss_configure_target(shellshock_renderer_tests)
 add_test(NAME shellshock_renderer_tests COMMAND shellshock_renderer_tests)
+
+add_executable(shellshock_mesh_tests mesh_tests.cpp)
+target_link_libraries(shellshock_mesh_tests PRIVATE ShellShock::Renderer)
+ss_configure_target(shellshock_mesh_tests)
+add_test(NAME shellshock_mesh_tests COMMAND shellshock_mesh_tests)

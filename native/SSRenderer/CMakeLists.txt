@@ -1,6 +1,7 @@
 add_library(SSRenderer
   src/pbr.cpp
   src/camera.cpp
+  src/mesh.cpp
 )
 add_library(ShellShock::Renderer ALIAS SSRenderer)
 
