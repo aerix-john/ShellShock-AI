@@ -310,6 +310,5 @@ void TrafficAgent::update(float fixed_delta_seconds) {
         {throttle, steering, brake, false},
         fixed_delta_seconds);
 }
-}
 
 } // namespace shellshock::gameplay
