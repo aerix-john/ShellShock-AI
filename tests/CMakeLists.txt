@@ -7,3 +7,8 @@ add_executable(shellshock_physics_tests physics_tests.cpp)
 target_link_libraries(shellshock_physics_tests PRIVATE ShellShock::Physics)
 ss_configure_target(shellshock_physics_tests)
 add_test(NAME shellshock_physics_tests COMMAND shellshock_physics_tests)
+
+add_executable(shellshock_flight_tests flight_tests.cpp)
+target_link_libraries(shellshock_flight_tests PRIVATE ShellShock::Flight)
+ss_configure_target(shellshock_flight_tests)
+add_test(NAME shellshock_flight_tests COMMAND shellshock_flight_tests)

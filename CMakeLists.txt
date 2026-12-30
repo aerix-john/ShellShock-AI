@@ -10,6 +10,7 @@ include(ShellShockWarnings)
 add_subdirectory(native/SSCore)
 add_subdirectory(native/SSGeometry)
 add_subdirectory(native/SSPhysics)
+add_subdirectory(native/SSFlight)
 
 if(SS_BUILD_TESTS)
   enable_testing()

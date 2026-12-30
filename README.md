@@ -8,10 +8,11 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **SSCore** engine identity and foundational runtime target.
 - **SSGeometry** 3D vectors and unit-quaternion orientation math.
 - **SSPhysics** fixed-step rigid-body translation and rotation, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, swept continuous collision detection to prevent tunneling, penetration correction, and friction that transfers motion into spin.
-- **CTest** tests for core math and physics behavior.
+- **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, and force-at-arm dynamics.
+- **CTest** tests for core math, physics behavior, and virtual flight dynamics.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The ground friction setting is a dimensionless coefficient used with each body's surface friction. The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The current sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
+The flight module is a game/simulation model. Its rotor and response values are configurable simulation parameters, not hardware specifications or real-world flight instructions. The ground friction setting is a dimensionless coefficient used with each body's surface friction. The physics milestone remains a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, joints, fluid interaction, and advanced constraint solving remain future work.
 
 ## Build
 
@@ -37,10 +38,11 @@ ctest --test-dir build --output-on-failure
 |---|---|---|
 | SSCore | Engine identity and foundational runtime | Initial |
 | SSGeometry | Vector and quaternion math | Initial |
-| SSPhysics | Fixed-step 6-DOF rigid-body state and ground contact | Early implementation |
+| SSPhysics | Fixed-step 6-DOF rigid-body state and collisions | Early implementation |
+| SSFlight | Virtual quadrotor motor and force model | First implementation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
 | SSAnimation | Animation and rig evaluation | Planned |
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-The next realism milestones are expanded collision shapes and contact manifolds, stable ground rolling, articulated constraints, then vehicle/drone handling and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+Next realism milestones include autonomous-agent interfaces, drone motion controllers for simulation, expanded collision shapes and contact manifolds, articulated constraints, and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
