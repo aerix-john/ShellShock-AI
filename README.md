@@ -55,7 +55,7 @@ ctest --test-dir build --output-on-failure
 
 ## Open-world production roadmap
 
-1. **World runtime:** sparse-set ECS, job system, memory-budgeted asynchronous district/interior streaming, persistent entity IDs, and deterministic simulation. The cell loader reserves memory before dispatch, runs off-thread, rejects oversized payloads, validates `.sscell` packages and every asset checksum, and releases budget on unload.
+1. **World runtime:** sparse-set ECS, job system, memory-budgeted asynchronous district/interior streaming, deterministic district generation, connected roads, building parcel descriptors, street furniture, persistent entity IDs, and repeatable simulation. The cell loader reserves memory before dispatch, runs off-thread, rejects oversized payloads, validates `.sscell` packages and every asset checksum, and releases budget on unload.
 2. **Player experience:** third-person character locomotion, animation state machines, interaction prompts, camera collision, and seamless enter/exit for vehicles and interiors.
 3. **City simulation:** advanced multi-axle suspension/tire response, pedestrians with schedules and navigation, signal-controlled traffic with configurable junction cycles, crowds, shops/services, and ambient events.
 4. **World presentation:** a real GPU renderer with HLSL shader permutations, PBR materials, shadowing, reflections, atmospheric scattering, volumetric weather, water, and GPU-driven foliage/prop placement.

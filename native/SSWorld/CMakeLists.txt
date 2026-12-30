@@ -4,6 +4,7 @@ add_library(SSWorld
   src/world_streamer.cpp
   src/traffic_signals.cpp
   src/road_network.cpp
+  src/city_generator.cpp
   src/world_cell_package.cpp
 )
 add_library(ShellShock::World ALIAS SSWorld)
