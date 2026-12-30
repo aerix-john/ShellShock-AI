@@ -77,3 +77,8 @@ add_executable(shellshock_environment_tests environment_tests.cpp)
 target_link_libraries(shellshock_environment_tests PRIVATE ShellShock::World)
 ss_configure_target(shellshock_environment_tests)
 add_test(NAME shellshock_environment_tests COMMAND shellshock_environment_tests)
+
+add_executable(shellshock_save_tests save_tests.cpp)
+target_link_libraries(shellshock_save_tests PRIVATE ShellShock::Save)
+ss_configure_target(shellshock_save_tests)
+add_test(NAME shellshock_save_tests COMMAND shellshock_save_tests)

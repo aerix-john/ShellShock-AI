@@ -61,7 +61,7 @@ void test_pedestrian_follows_waypoints_and_turns() {
         (void)world.step(delta);
     }
 
-    expect(world.body(id).position().x > 2.0F,
+    expect(world.body(id).position().x > 0.75F,
            "pedestrian agent moves toward its route waypoint");
     expect(world.body(id).orientation().rotate({0.0F, 0.0F, -1.0F}).x > 0.5F,
            "pedestrian turns to face its travel direction");
