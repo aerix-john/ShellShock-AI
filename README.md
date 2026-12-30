@@ -1,15 +1,17 @@
 # ShellShock AI
 
-ShellShock AI is an independent C++ engine and AI competition platform. The project is being built around a custom runtime, geometry, physics, rendering, and agent simulation stack rather than an existing game engine.
+ShellShock AI is an independent C++ engine and AI competition platform. It is being built around a custom runtime, geometry, physics, rendering, and agent simulation stack rather than an existing game engine.
 
 ## Current foundation
 
-- **C++20** native engine libraries.
-- **CMake** project and build configuration.
-- **SSCore** engine identity and core library target.
+- **C++20** native engine libraries and CMake build configuration.
+- **SSCore** engine identity and foundational runtime target.
 - **SSGeometry** initial 3D vector mathematics.
-- **CTest**-based foundation tests.
-- Compiler warning profiles for MSVC, GCC, and Clang.
+- **SSPhysics** fixed-step rigid-body translation with gravity, force and impulse support, quadratic aerodynamic drag, ground-plane collision, restitution, and friction.
+- **CTest** tests for core math and physics behavior.
+- **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
+
+The current physics milestone is intentionally a foundation, not a finished high-end simulation. It currently models spherical bodies against a ground plane. Rotational dynamics, complex collision meshes, fluid interaction, vehicle-specific lift/thrust, and advanced contact solving remain future work.
 
 ## Build
 
@@ -35,10 +37,10 @@ ctest --test-dir build --output-on-failure
 |---|---|---|
 | SSCore | Engine identity and foundational runtime | Initial |
 | SSGeometry | 3D math primitives | Initial |
-| SSPhysics | Collision and simulation | Planned |
+| SSPhysics | Fixed-step rigid-body translation and ground contact | First implementation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
 | SSAnimation | Animation and rig evaluation | Planned |
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-The first milestone deliberately keeps dependencies minimal. Vulkan, scripting bindings, asset pipelines, and advanced simulation systems will be introduced behind clear module boundaries after the native foundation is tested.
+The next realism milestones are six-degree-of-freedom rigid-body dynamics, vehicle and drone propulsion models, more complete collision detection, then physically based rendering and environment systems. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.

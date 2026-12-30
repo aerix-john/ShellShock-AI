@@ -2,3 +2,8 @@ add_executable(shellshock_core_tests core_tests.cpp)
 target_link_libraries(shellshock_core_tests PRIVATE ShellShock::Core ShellShock::Geometry)
 ss_configure_target(shellshock_core_tests)
 add_test(NAME shellshock_core_tests COMMAND shellshock_core_tests)
+
+add_executable(shellshock_physics_tests physics_tests.cpp)
+target_link_libraries(shellshock_physics_tests PRIVATE ShellShock::Physics)
+ss_configure_target(shellshock_physics_tests)
+add_test(NAME shellshock_physics_tests COMMAND shellshock_physics_tests)

@@ -1,0 +1,204 @@
+#include "shellshock/physics/physics_world.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <stdexcept>
+#include <string_view>
+
+namespace {
+
+using shellshock::geometry::Vec3;
+using shellshock::physics::PhysicsSettings;
+using shellshock::physics::PhysicsWorld;
+using shellshock::physics::RigidBodyDesc;
+
+void expect(bool condition, std::string_view message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        std::exit(EXIT_FAILURE);
+    }
+}
+
+bool near(float lhs, float rhs, float tolerance = 1.0e-3F) {
+    return std::fabs(lhs - rhs) <= tolerance;
+}
+
+RigidBodyDesc low_drag_body() {
+    RigidBodyDesc description;
+    description.drag_coefficient = 0.0F;
+    description.linear_damping = 0.0F;
+    return description;
+}
+
+void test_fixed_timestep_and_gravity() {
+    PhysicsSettings settings;
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 10.0F, 0.0F};
+    const auto id = world.add_body(description);
+
+    for (int frame = 0; frame < 120; ++frame) {
+        expect(world.step(1.0F / 120.0F) == 1U, "one fixed step per 120 Hz frame");
+    }
+
+    expect(near(world.body(id).linear_velocity().y, -9.81F, 2.0e-3F),
+           "gravity integrates velocity");
+    expect(near(world.body(id).position().y, 5.0541F, 2.0e-2F),
+           "semi-implicit integration updates position");
+}
+
+void test_force_and_impulse() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.mass = 2.0F;
+    const auto id = world.add_body(description);
+
+    world.apply_force(id, {4.0F, 0.0F, 0.0F});
+    (void)world.step(settings.fixed_delta_seconds);
+    expect(near(world.body(id).linear_velocity().x, 1.0F / 60.0F),
+           "force is scaled by inverse mass");
+
+    (void)world.step(settings.fixed_delta_seconds);
+    expect(near(world.body(id).linear_velocity().x, 1.0F / 60.0F),
+           "accumulated force clears after a simulation step");
+
+    world.apply_impulse(id, {2.0F, 0.0F, 0.0F});
+    expect(near(world.body(id).linear_velocity().x, 1.0F + 1.0F / 60.0F),
+           "impulse changes velocity immediately");
+}
+
+void test_aerodynamic_drag() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    PhysicsWorld world{settings};
+
+    RigidBodyDesc description;
+    description.linear_velocity = {20.0F, 0.0F, 0.0F};
+    description.drag_coefficient = 1.0F;
+    description.frontal_area = 2.0F;
+    description.linear_damping = 0.0F;
+    const auto id = world.add_body(description);
+
+    for (int frame = 0; frame < 120; ++frame) {
+        (void)world.step(settings.fixed_delta_seconds);
+    }
+
+    expect(world.body(id).linear_velocity().x > 0.0F,
+           "drag does not reverse a moving body");
+    expect(world.body(id).linear_velocity().x < 20.0F,
+           "quadratic aerodynamic drag reduces speed");
+}
+
+void test_ground_impact_and_restitution() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_friction = 0.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 0.6F, 0.0F};
+    description.linear_velocity = {0.0F, -5.0F, 0.0F};
+    description.restitution = 0.5F;
+    description.collision_radius = 0.5F;
+    const auto id = world.add_body(description);
+
+    for (int frame = 0; frame < 30; ++frame) {
+        (void)world.step(settings.fixed_delta_seconds);
+    }
+
+    expect(world.body(id).position().y >= 0.5F,
+           "ground collision prevents sphere penetration");
+    expect(world.body(id).linear_velocity().y > 0.0F,
+           "restitution produces a bounce after impact");
+}
+
+void test_resting_contact_and_friction() {
+    PhysicsSettings settings;
+    settings.ground_friction = 10.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 0.5F, 0.0F};
+    description.linear_velocity = {4.0F, 0.0F, 0.0F};
+    description.collision_radius = 0.5F;
+    description.restitution = 0.0F;
+    const auto id = world.add_body(description);
+
+    for (int frame = 0; frame < 360; ++frame) {
+        (void)world.step(1.0F / 120.0F);
+    }
+
+    expect(near(world.body(id).position().y, 0.5F),
+           "resting body remains above the ground plane");
+    expect(world.body(id).is_grounded(), "resting contact is reported");
+    expect(near(world.body(id).linear_velocity().y, 0.0F),
+           "resting body has no vertical velocity");
+    expect(world.body(id).linear_velocity().x < 4.0F,
+           "ground friction reduces horizontal speed");
+}
+
+void test_fixed_step_determinism() {
+    PhysicsSettings settings;
+    settings.ground_height = -1000.0F;
+    PhysicsWorld single_frame{settings};
+    PhysicsWorld split_frames{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 5.0F, 0.0F};
+    const auto a = single_frame.add_body(description);
+    const auto b = split_frames.add_body(description);
+
+    expect(single_frame.step(1.0F / 60.0F) == 2U,
+           "60 Hz frame is split into two 120 Hz simulation steps");
+    (void)split_frames.step(1.0F / 120.0F);
+    (void)split_frames.step(1.0F / 120.0F);
+
+    expect(single_frame.body(a).position() == split_frames.body(b).position(),
+           "fixed timestep gives matching positions across render rates");
+    expect(single_frame.body(a).linear_velocity() ==
+               split_frames.body(b).linear_velocity(),
+           "fixed timestep gives matching velocities across render rates");
+}
+
+void test_invalid_input_is_rejected() {
+    bool rejected_mass = false;
+    try {
+        PhysicsWorld world;
+        auto description = low_drag_body();
+        description.mass = 0.0F;
+        (void)world.add_body(description);
+    } catch (const std::invalid_argument&) {
+        rejected_mass = true;
+    }
+    expect(rejected_mass, "zero mass is rejected");
+
+    bool rejected_delta = false;
+    try {
+        PhysicsWorld world;
+        (void)world.step(-0.1F);
+    } catch (const std::invalid_argument&) {
+        rejected_delta = true;
+    }
+    expect(rejected_delta, "negative frame delta is rejected");
+}
+
+} // namespace
+
+int main() {
+    test_fixed_timestep_and_gravity();
+    test_force_and_impulse();
+    test_aerodynamic_drag();
+    test_ground_impact_and_restitution();
+    test_resting_contact_and_friction();
+    test_fixed_step_determinism();
+    test_invalid_input_is_rejected();
+
+    std::cout << "All ShellShock physics tests passed.\n";
+    return EXIT_SUCCESS;
+}
