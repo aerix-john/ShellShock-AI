@@ -144,3 +144,8 @@ add_executable(shellshock_city_baker_tests city_district_baker_tests.cpp)
 target_link_libraries(shellshock_city_baker_tests PRIVATE ShellShock::World)
 ss_configure_target(shellshock_city_baker_tests)
 add_test(NAME shellshock_city_baker_tests COMMAND shellshock_city_baker_tests)
+
+add_executable(shellshock_interior_portal_tests interior_portal_tests.cpp)
+target_link_libraries(shellshock_interior_portal_tests PRIVATE ShellShock::World)
+ss_configure_target(shellshock_interior_portal_tests)
+add_test(NAME shellshock_interior_portal_tests COMMAND shellshock_interior_portal_tests)

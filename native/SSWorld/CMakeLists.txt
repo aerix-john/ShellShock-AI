@@ -7,6 +7,7 @@ add_library(SSWorld
   src/city_generator.cpp
   src/city_district_baker.cpp
   src/world_cell_package.cpp
+  src/interior_portals.cpp
 )
 add_library(ShellShock::World ALIAS SSWorld)
 
