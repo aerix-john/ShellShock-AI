@@ -11,7 +11,7 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **CTest** tests for core math and physics behavior.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
-The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The current sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
+The ground friction setting is a dimensionless coefficient used with each body's surface friction. The current physics milestone is a deliberately small, dependency-free foundation. Bodies currently use spherical collision bounds. Dynamic and immovable static bodies can share a world. Pairwise sphere contacts resolve penetration, restitution, and friction impulses including angular response. The current sweep-and-prune broad phase and swept sphere tests improve sparse-scene handling and catch fast pairwise crossings. Box/convex meshes, multi-point manifolds, stable rolling contact against the ground, joints, fluid interaction, and advanced constraint solving remain future work.
 
 ## Build
 

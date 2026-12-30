@@ -15,7 +15,7 @@ struct PhysicsSettings final {
     geometry::Vec3 gravity{0.0F, -9.81F, 0.0F};
     float fixed_delta_seconds{1.0F / 120.0F};
     float ground_height{0.0F};
-    float ground_friction{8.0F};
+    float ground_friction{0.8F};
     float max_frame_delta_seconds{0.25F};
     std::uint32_t max_substeps{16U};
 };

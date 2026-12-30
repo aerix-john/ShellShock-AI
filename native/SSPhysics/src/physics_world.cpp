@@ -241,8 +241,6 @@ float PhysicsWorld::interpolation_alpha() const noexcept {
 }
 
 void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
-    const float ground_friction_factor = std::exp(-settings_.ground_friction * delta_seconds);
-
     for (auto& rigid_body : bodies_) {
         rigid_body.grounded_ = false;
         if (rigid_body.is_static_) {
@@ -316,18 +314,77 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         if (rigid_body.position_.y < floor_height) {
             rigid_body.position_.y = floor_height;
 
+            // Resolve the normal contact impulse first. Small downward speeds
+            // are treated as resting support, avoiding tiny perpetual bounces.
+            float normal_impulse_magnitude = 0.0F;
             if (rigid_body.linear_velocity_.y < 0.0F) {
-                rigid_body.linear_velocity_.y =
-                    -rigid_body.linear_velocity_.y * rigid_body.restitution_;
+                if (std::fabs(rigid_body.linear_velocity_.y) < 0.15F) {
+                    normal_impulse_magnitude =
+                        -rigid_body.linear_velocity_.y / rigid_body.inverse_mass_;
+                    rigid_body.linear_velocity_.y = 0.0F;
+                    rigid_body.grounded_ = true;
+                } else {
+                    normal_impulse_magnitude =
+                        -(1.0F + rigid_body.restitution_) *
+                        rigid_body.linear_velocity_.y / rigid_body.inverse_mass_;
+                    rigid_body.linear_velocity_.y +=
+                        normal_impulse_magnitude * rigid_body.inverse_mass_;
+                }
             }
 
-            if (std::fabs(rigid_body.linear_velocity_.y) < 0.15F) {
-                rigid_body.linear_velocity_.y = 0.0F;
-                rigid_body.grounded_ = true;
-            }
+            // Coulomb friction acts at the sphere/plane contact point and
+            // therefore changes both centre velocity and angular velocity.
+            if (normal_impulse_magnitude > 0.0F) {
+                const geometry::Vec3 ground_normal{0.0F, 1.0F, 0.0F};
+                const geometry::Vec3 contact_offset{
+                    0.0F, -rigid_body.collision_radius_, 0.0F
+                };
+                const geometry::Vec3 contact_velocity =
+                    rigid_body.linear_velocity_ +
+                    rigid_body.angular_velocity_.cross(contact_offset);
+                const geometry::Vec3 tangent_velocity =
+                    contact_velocity -
+                    ground_normal * contact_velocity.dot(ground_normal);
+                const float tangent_speed_squared =
+                    tangent_velocity.dot(tangent_velocity);
 
-            rigid_body.linear_velocity_.x *= ground_friction_factor;
-            rigid_body.linear_velocity_.z *= ground_friction_factor;
+                if (tangent_speed_squared > 1.0e-10F) {
+                    const geometry::Vec3 tangent =
+                        tangent_velocity * (1.0F / std::sqrt(tangent_speed_squared));
+                    const geometry::Vec3 angular_arm =
+                        angular_acceleration(rigid_body.orientation_,
+                                             contact_offset.cross(tangent),
+                                             rigid_body.principal_inertia_);
+                    const float angular_effect =
+                        tangent.dot(angular_arm.cross(contact_offset));
+                    const float denominator =
+                        rigid_body.inverse_mass_ + angular_effect;
+
+                    if (denominator > 1.0e-8F) {
+                        const float unconstrained_friction =
+                            -contact_velocity.dot(tangent) / denominator;
+                        const float friction_coefficient =
+                            std::sqrt(rigid_body.friction_ * settings_.ground_friction);
+                        const float maximum_friction =
+                            normal_impulse_magnitude * friction_coefficient;
+                        const float friction_impulse_magnitude = std::clamp(
+                            unconstrained_friction,
+                            -maximum_friction,
+                            maximum_friction);
+                        const geometry::Vec3 friction_impulse =
+                            tangent * friction_impulse_magnitude;
+
+                        rigid_body.linear_velocity_ =
+                            rigid_body.linear_velocity_ +
+                            friction_impulse * rigid_body.inverse_mass_;
+                        rigid_body.angular_velocity_ =
+                            rigid_body.angular_velocity_ +
+                            angular_acceleration(rigid_body.orientation_,
+                                                 contact_offset.cross(friction_impulse),
+                                                 rigid_body.principal_inertia_);
+                    }
+                }
+            }
         }
 
         rigid_body.accumulated_force_ = {};

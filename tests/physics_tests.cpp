@@ -148,6 +148,36 @@ void test_resting_contact_and_friction() {
            "ground friction reduces horizontal speed");
 }
 
+void test_ground_friction_transitions_sliding_into_rolling() {
+    PhysicsSettings settings;
+    settings.ground_friction = 0.8F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.position = {0.0F, 0.5F, 0.0F};
+    description.linear_velocity = {4.0F, 0.0F, 0.0F};
+    description.collision_radius = 0.5F;
+    description.restitution = 0.0F;
+    description.friction = 0.8F;
+    const auto id = world.add_body(description);
+
+    for (int frame = 0; frame < 120; ++frame) {
+        (void)world.step(settings.fixed_delta_seconds);
+    }
+
+    const Vec3 contact_offset{0.0F, -0.5F, 0.0F};
+    const Vec3 contact_velocity =
+        world.body(id).linear_velocity() +
+        world.body(id).angular_velocity().cross(contact_offset);
+
+    expect(world.body(id).linear_velocity().x < 4.0F,
+           "ground friction reduces sliding speed");
+    expect(world.body(id).angular_velocity().z < 0.0F,
+           "ground friction spins the body in the rolling direction");
+    expect(std::fabs(contact_velocity.x) < 0.1F,
+           "static friction approaches a no-slip rolling contact");
+}
+
 void test_fixed_step_determinism() {
     PhysicsSettings settings;
     settings.ground_height = -1000.0F;
@@ -454,6 +484,7 @@ int main() {
     test_aerodynamic_drag();
     test_ground_impact_and_restitution();
     test_resting_contact_and_friction();
+    test_ground_friction_transitions_sliding_into_rolling();
     test_fixed_step_determinism();
     test_quaternion_rotation();
     test_torque_and_angular_impulse();
