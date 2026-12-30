@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
+#include <fstream>
+#include <filesystem>
 #include <future>
 #include <iostream>
 #include <stdexcept>
@@ -143,6 +145,66 @@ void test_streamer_loader_failures_and_oversized_payloads_are_rejected() {
            "failed and oversized payloads do not leak reservations");
 }
 
+void test_streamer_loads_verified_cell_package_files() {
+    const auto path = std::filesystem::temp_directory_path() /
+        "shellshock_streamer_package_test.sscell";
+    const std::vector<std::byte> payload{
+        std::byte{'S'}, std::byte{'S'}, std::byte{'C'}, std::byte{'E'},
+        std::byte{'L'}, std::byte{'L'}, std::byte{'0'}, std::byte{'1'},
+        std::byte{1}, std::byte{0}, std::byte{0}, std::byte{0},
+        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{0}
+    };
+    {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output.write(
+            reinterpret_cast<const char*>(payload.data()),
+            static_cast<std::streamsize>(payload.size()));
+    }
+
+    WorldStreamer streamer{{256U, 1U}};
+    expect(streamer.request_load_package({4, -2}, path),
+           "verified world-cell package request is accepted");
+    streamer.wait_idle();
+
+    const auto loaded = streamer.cell_data({4, -2});
+    expect(loaded && loaded->size() == payload.size() &&
+               streamer.snapshot().resident_bytes == payload.size(),
+           "validated package bytes become resident in the cell streamer");
+
+    std::error_code error;
+    std::filesystem::remove(path, error);
+}
+
+void test_streamer_rejects_corrupt_package_and_releases_reservation() {
+    const auto path = std::filesystem::temp_directory_path() /
+        "shellshock_streamer_corrupt_package_test.sscell";
+    const std::vector<std::byte> payload{
+        std::byte{'X'}, std::byte{'X'}, std::byte{'X'}, std::byte{'X'},
+        std::byte{'X'}, std::byte{'X'}, std::byte{'X'}, std::byte{'X'},
+        std::byte{1}, std::byte{0}, std::byte{0}, std::byte{0},
+        std::byte{0}, std::byte{0}, std::byte{0}, std::byte{0}
+    };
+    {
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output.write(
+            reinterpret_cast<const char*>(payload.data()),
+            static_cast<std::streamsize>(payload.size()));
+    }
+
+    WorldStreamer streamer{{256U, 1U}};
+    expect(streamer.request_load_package({5, -2}, path),
+           "corrupt package can be submitted for worker validation");
+    streamer.wait_idle();
+
+    const auto snapshot = streamer.snapshot();
+    expect(snapshot.failed_loads == 1U &&
+               snapshot.reserved_bytes == 0U &&
+               !streamer.is_loaded({5, -2}),
+           "invalid package is discarded and reservation is released");
+    std::error_code error;
+    std::filesystem::remove(path, error);
+}
+
 void test_streamer_rejects_invalid_requests_and_duplicates() {
     WorldStreamer streamer{{128U, 1U}};
     bool rejected_zero = false;
@@ -182,6 +244,8 @@ int main() {
     test_streamer_unload_releases_memory_and_cancels_pending_loads();
     test_streamer_loader_failures_and_oversized_payloads_are_rejected();
     test_streamer_rejects_invalid_requests_and_duplicates();
+    test_streamer_loads_verified_cell_package_files();
+    test_streamer_rejects_corrupt_package_and_releases_reservation();
 
     std::cout << "All ShellShock world-streaming tests passed.\n";
     return EXIT_SUCCESS;

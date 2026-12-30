@@ -1,4 +1,5 @@
 #include "shellshock/world/world_streamer.hpp"
+#include "shellshock/world/world_cell_package.hpp"
 
 #include <limits>
 #include <stdexcept>
@@ -78,6 +79,38 @@ bool WorldStreamer::request_load(
     }
 
     return true;
+}
+
+bool WorldStreamer::request_load_package(
+    WorldCell cell,
+    const std::filesystem::path& package_path) {
+    if (package_path.empty()) {
+        throw std::invalid_argument("World cell package path cannot be empty");
+    }
+
+    std::error_code file_size_error;
+    const std::uintmax_t file_size =
+        std::filesystem::file_size(package_path, file_size_error);
+    if (file_size_error) {
+        throw std::runtime_error("Could not determine world cell package size");
+    }
+    if (file_size == 0U ||
+        file_size > static_cast<std::uintmax_t>(
+            std::numeric_limits<std::size_t>::max())) {
+        throw std::length_error("World cell package size is outside addressable memory");
+    }
+
+    const std::size_t reservation = static_cast<std::size_t>(file_size);
+    return request_load(
+        cell,
+        reservation,
+        [package_path, reservation](WorldCell) {
+            WorldCellPackage package =
+                WorldCellPackage::load(package_path, reservation);
+            package.verify_all_assets();
+            const auto raw = package.raw_bytes();
+            return CellPayload(raw.begin(), raw.end());
+        });
 }
 
 bool WorldStreamer::request_unload(WorldCell cell) {

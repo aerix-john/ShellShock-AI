@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -46,6 +47,12 @@ public:
         WorldCell cell,
         std::size_t estimated_bytes,
         CellLoader loader);
+
+    // Reserves the package's exact current file size, loads it on a worker,
+    // verifies its asset table and per-file checksums, then publishes raw bytes.
+    [[nodiscard]] bool request_load_package(
+        WorldCell cell,
+        const std::filesystem::path& package_path);
 
     // Loaded cells are released immediately. In-flight jobs are marked cancelled;
     // their memory reservation remains until the worker has stopped using it.

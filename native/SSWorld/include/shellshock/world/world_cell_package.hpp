@@ -34,6 +34,10 @@ public:
     [[nodiscard]] std::size_t package_size_bytes() const noexcept {
         return bytes_.size();
     }
+    [[nodiscard]] std::span<const std::byte> raw_bytes() const noexcept {
+        return bytes_;
+    }
+    void verify_all_assets() const;
     [[nodiscard]] const std::vector<WorldCellAsset>& assets() const noexcept {
         return assets_;
     }

@@ -196,6 +196,12 @@ void WorldCellPackage::parse() {
     }
 }
 
+void WorldCellPackage::verify_all_assets() const {
+    for (const auto& entry : assets_) {
+        (void)asset(entry.path);
+    }
+}
+
 std::span<const std::byte> WorldCellPackage::asset(
     std::string_view relative_path) const {
     const auto iterator = std::lower_bound(
