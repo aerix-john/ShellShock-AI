@@ -299,6 +299,23 @@ void test_non_colliding_bodies_remain_independent() {
            "separated bodies do not influence one another");
 }
 
+void test_gyroscopic_precession_for_asymmetric_body() {
+    PhysicsSettings settings;
+    settings.gravity = {};
+    settings.ground_height = -1000.0F;
+    PhysicsWorld world{settings};
+
+    auto description = low_drag_body();
+    description.principal_inertia = {1.0F, 2.0F, 3.0F};
+    description.angular_velocity = {1.0F, 1.0F, 0.0F};
+    const auto id = world.add_body(description);
+
+    (void)world.step(settings.fixed_delta_seconds);
+
+    expect(near(world.body(id).angular_velocity().z, -1.0F / 360.0F, 1.0e-5F),
+           "asymmetric spinning body develops gyroscopic precession");
+}
+
 void test_inertia_validation() {
     bool rejected = false;
     try {
@@ -349,6 +366,7 @@ int main() {
     test_sphere_collision_and_restitution();
     test_sphere_contact_friction();
     test_non_colliding_bodies_remain_independent();
+    test_gyroscopic_precession_for_asymmetric_body();
     test_inertia_validation();
     test_invalid_input_is_rejected();
 

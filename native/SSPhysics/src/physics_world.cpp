@@ -255,9 +255,24 @@ void PhysicsWorld::simulate_fixed_step(float delta_seconds) {
         rigid_body.position_ =
             rigid_body.position_ + rigid_body.linear_velocity_ * delta_seconds;
 
+        // Euler's rigid-body equation includes gyroscopic precession:
+        // torque = I * angular_acceleration + omega x (I * omega).
+        const geometry::Vec3 local_angular_velocity =
+            rigid_body.orientation_.conjugate().rotate(rigid_body.angular_velocity_);
+        const geometry::Vec3 local_angular_momentum{
+            rigid_body.principal_inertia_.x * local_angular_velocity.x,
+            rigid_body.principal_inertia_.y * local_angular_velocity.y,
+            rigid_body.principal_inertia_.z * local_angular_velocity.z
+        };
+        const geometry::Vec3 world_angular_momentum =
+            rigid_body.orientation_.rotate(local_angular_momentum);
+        const geometry::Vec3 gyroscopic_torque =
+            rigid_body.angular_velocity_.cross(world_angular_momentum);
+        const geometry::Vec3 net_torque =
+            rigid_body.accumulated_torque_ - gyroscopic_torque;
         const geometry::Vec3 angular_accel = angular_acceleration(
             rigid_body.orientation_,
-            rigid_body.accumulated_torque_,
+            net_torque,
             rigid_body.principal_inertia_);
         rigid_body.angular_velocity_ =
             rigid_body.angular_velocity_ + angular_accel * delta_seconds;
