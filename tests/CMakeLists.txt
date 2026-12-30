@@ -17,3 +17,8 @@ add_executable(shellshock_arena_tests arena_tests.cpp)
 target_link_libraries(shellshock_arena_tests PRIVATE ShellShock::Arena)
 ss_configure_target(shellshock_arena_tests)
 add_test(NAME shellshock_arena_tests COMMAND shellshock_arena_tests)
+
+add_executable(shellshock_renderer_tests renderer_tests.cpp)
+target_link_libraries(shellshock_renderer_tests PRIVATE ShellShock::Renderer)
+ss_configure_target(shellshock_renderer_tests)
+add_test(NAME shellshock_renderer_tests COMMAND shellshock_renderer_tests)

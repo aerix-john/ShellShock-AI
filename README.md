@@ -10,6 +10,7 @@ ShellShock AI is an independent C++ engine and AI competition platform. It is be
 - **SSPhysics** fixed-step rigid-body translation and rotation, smooth interpolated render transforms, gravity, force/impulse and torque support, principal inertia, gyroscopic precession, quadratic aerodynamic drag relative to configurable wind velocity, ground-plane response, sphere-to-sphere collision impulses, static collision bodies for arena geometry, swept continuous collision detection to prevent tunneling, penetration correction, and friction that transfers motion into spin.
 - **SSFlight** virtual quadrotor model with four independently commanded motors, first-order motor spool response, thrust, rotor reaction torque, force-at-arm dynamics, and a normalized throttle/roll/pitch/yaw mixer for simulation agents.
 - **SSArena** checkpoint race courses with directional gate validation, lap progression, crossing-fraction lap timing, multi-participant race sessions, and ranked leaderboards.
+- **SSRenderer** CPU reference implementation of Cook–Torrance/GGX physically based direct lighting, ambient approximation, and a matching HLSL shader source.
 - **CTest** tests for core math, physics behavior, virtual flight dynamics, and render interpolation.
 - **GitHub Actions** configure, build, and test workflow with compiler warnings treated as errors.
 
@@ -42,9 +43,10 @@ ctest --test-dir build --output-on-failure
 | SSPhysics | Fixed-step 6-DOF rigid-body state and collisions | Early implementation |
 | SSFlight | Virtual quadrotor motor and force model | First implementation |
 | SSArena | Checkpoint racing, multi-bot sessions, and leaderboards | First implementation |
+| SSRenderer | PBR reference math and HLSL shader source | Early foundation |
 | SSRenderer | Rendering abstraction and GPU backends | Planned |
 | SSAnimation | Animation and rig evaluation | Planned |
 | SSCompute | GPU compute infrastructure | Planned |
 | ShellShock Arena | Bot authoring and competitions | Planned |
 
-Next milestones include race participant management and leaderboards, expanded collision shapes and contact manifolds, articulated constraints, and physically based rendering. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
+Next milestones include race participant management and leaderboards, expanded collision shapes and contact manifolds, articulated constraints, and a complete GPU rendering backend with image-based lighting. Vulkan, scripting bindings, and asset pipelines will be introduced behind clear module boundaries.
