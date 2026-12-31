@@ -26,11 +26,13 @@ function carMesh(type,col){const k=type+col;if(cache[k])return cache[k];const a=
 const copLight=c=>{const a=[];box(a,0,0,0,.75,.28,.5,c,3);return mesh(a);};
 const RED=copLight(0xff2e4d),BLUE=copLight(0x2e8bff),DARK=copLight(0x2a2a44);
 const TYPES=['sedan','sedan','sports','suv','pickup','matatu','bus','sedan','suv'];
-const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2,roll:0,pitch:0,ph:h,pv:0});
+const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2,roll:0,pitch:0,susp:0,suspV:0,ph:h,pv:0});
 // smooths heading/speed changes into a body roll (cornering lean) and pitch (brake dive / accel squat)
 function lean(c,dt){const dh=Math.atan2(Math.sin(c.h-c.ph),Math.cos(c.h-c.ph))/dt,dv=(c.v-c.pv)/dt,sf=Math.min(1,Math.abs(c.v)/22);
  const rollT=Math.max(-.2,Math.min(.2,dh*.11*sf)),pitchT=Math.max(-.07,Math.min(.1,-dv*.012));
- c.roll+=(rollT-c.roll)*Math.min(1,dt*6);c.pitch+=(pitchT-c.pitch)*Math.min(1,dt*6);c.ph=c.h;c.pv=c.v;}
+ c.roll+=(rollT-c.roll)*Math.min(1,dt*6);c.pitch+=(pitchT-c.pitch)*Math.min(1,dt*6);c.ph=c.h;c.pv=c.v;
+ // A damped spring lets the body settle after collision impulses.
+ c.suspV+=(-c.susp*48-c.suspV*12)*dt;c.susp+=c.suspV*dt;}
 function lane(c){const a=nodes[c.a],b=nodes[c.b],l=Math.hypot(b.x-a.x,b.z-a.z),fx=(b.x-a.x)/l,fz=(b.z-a.z)/l;return{x:a.x+fx*c.t-fz*3.5,z:a.z+fz*c.t+fx*3.5,fx,fz,l};}
 function trafficCar(){const a=ri(nodes.length),b=nodes[a].to[ri(nodes[a].to.length)],c=car(0,0,0,TYPES[ri(TYPES.length)],COLORS[ri(COLORS.length)]);Object.assign(c,{a,b,t:0,ai:true,sp:9+Math.random()*5});const q=lane(c);c.t=Math.random()*q.l;const p=lane(c);c.x=p.x;c.z=p.z;c.h=Math.atan2(p.fx,p.fz);return c;}
 
