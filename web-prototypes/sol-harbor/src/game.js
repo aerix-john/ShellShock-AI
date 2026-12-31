@@ -361,13 +361,7 @@ function hud(){
  $('cash').textContent='$'+cash;$('stars').textContent=wanted?'★'.repeat(wanted)+'☆'.repeat(5-wanted):'';
  $('speed').textContent=inCar?Math.round(Math.abs(inCar.v)*4)+' km/h':'On foot';
  $('clock').textContent=String(clockT|0).padStart(2,'0')+':'+String((clockT%1*6|0)*10).padStart(2,'0');
- $('goal').textContent=(job?'Deliver the package: '+Math.ceil(job.t)+'s, 
- const p=!inCar&&!talking&&nearPerson();$('hint').textContent=p?'Press T to talk to '+p.name:'';
-}
-let last=0;
-function loop(ms){const time=ms/1000,dt=Math.min(.05,time-last||.016);last=time;if(playing)update(dt);render(time,dt);hud();requestAnimationFrame(loop);}
-requestAnimationFrame(loop);
-+job.pay:wanted?'Escape the police or reach the green paint shop':fav?'Favour: go to '+fav.to.n:'Yellow beacon: a job. People with pink gems have stories.')+' · Stories '+heard.size+'/'+people.length+' · '+weather.toUpperCase()+' · Wind '+wind.speed.toFixed(1)+' m/s';
+ $('goal').textContent=(job?'Deliver the package: '+Math.ceil(job.t)+'s, $'+job.pay:wanted?'Escape the police or reach the green paint shop':fav?'Favour: go to '+fav.to.n:'Yellow beacon: a job. People with pink gems have stories.')+' · Stories '+heard.size+'/'+people.length+' · '+weather.toUpperCase()+' · Wind '+wind.speed.toFixed(1)+' m/s;
  const p=!inCar&&!talking&&nearPerson();$('hint').textContent=p?'Press T to talk to '+p.name:'';
 }
 let last=0;
