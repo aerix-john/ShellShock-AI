@@ -217,13 +217,17 @@ function update(dt){
  }
  if(talking&&(talkT<=0||dist(talking,player)>12)){talking=null;$('talk').hidden=true;}
  for(const c of cars){
+  if(c!==inCar){
+   const afloat=isWater(c.x,c.z),surface=afloat?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather==='rain'):0;
+   c.waterY+=(surface-c.waterY)*Math.min(1,dt*(afloat?4:2.2));
+  }
   if(c===inCar)continue;
   if(c.ai){
    let q=lane(c);const rx=me.x-c.x,rz=me.z-c.z,ahead=rx*q.fx+rz*q.fz,side=Math.abs(rx*q.fz-rz*q.fx);
    c.v=(ahead>0&&ahead<c.r+8&&side<3)?0:c.sp;c.t+=c.v*dt;
    if(c.t>=q.l){c.t-=q.l;const o=nodes[c.b].to.filter(n=>n!==c.a),from=c.b;c.b=o.length?o[ri(o.length)]:c.a;c.a=from;}
    q=lane(c);const k=Math.min(1,dt*7);c.x+=(q.x-c.x)*k;c.z+=(q.z-c.z)*k;c.h=turnTo(c.h,Math.atan2(q.fx,q.fz),dt*5);lean(c,dt);
-  }else if(c.v){c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collideVehicle(c,c.r);if(Math.abs(c.v)<.3)c.v=0;lean(c,dt);}
+  }else if(c.v){if(isWater(c.x,c.z))c.v*=Math.exp(-1.45*dt);c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collideVehicle(c,c.r);if(Math.abs(c.v)<.3)c.v=0;lean(c,dt);}
   if(inCar){const gap=c.r+inCar.r-.4,d=dist(c,inCar)||1;if(d<gap){inCar.x=c.x+(inCar.x-c.x)/d*gap;inCar.z=c.z+(inCar.z-c.z)/d*gap;if(Math.abs(inCar.v)>14){heat(1);tone(100,.25,'sawtooth',.18,50);}inCar.v*=.7;}}
  }
  for(const p of people){
