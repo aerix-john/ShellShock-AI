@@ -86,6 +86,14 @@ const WL=wing(-1),WR=wing(1),birdBody=(()=>{const a=[];ball(a,0,0,0,.18,.18,.55,
 const birds=[];for(const [x,z,y] of [[200,540,22],[240,240,70],[-170,135,14],[620,-170,30],[-190,-170,24],[700,555,34]])for(let i=0;i<7;i++)birds.push({x,z,y:y+i%3*1.6,r:14+i*2.4,a:i*.5+x,p:i*1.3});
 const cloud=(()=>{const a=[];for(const [x,y,z,r] of [[0,0,0,12],[11,-1,2,9],[-11,-2,-1,8],[4,5,-3,8]])ball(a,x,y,z,r,r*.55,r*.8,0xf6f2f8,9);return mesh(a);})();
 const clouds=[];for(let i=0;i<22;i++)clouds.push({x:-700+i*97%1800,z:-600+i*263%1200,y:165+i*13%50});
+// A camera-following rain field keeps precipitation dense without simulating
+// thousands of world-space particles.
+const rainMesh=(()=>{const a=[],c=rgb(0xb8d6e8);for(let i=0;i<420;i++){
+ const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150,y=14+Math.random()*48;
+ const dx=-.16,dz=.05,dy=-1.9,w=.025;
+ tri(a,[x-w,y,z],[x+w,y,z],[x+dx+w,y+dy,z+dz],c,3);
+ tri(a,[x-w,y,z],[x+dx+w,y+dy,z+dz],[x+dx-w,y+dy,z+dz],c,3);
+ }return mesh(a);})();
 const orb=(c,r)=>{const a=[];ball(a,0,0,0,r,r,r,c,12,3);return mesh(a);};
 const SUN=orb(0xfff0b8,26),MOON=orb(0xe8ecff,16);
 const beam=col=>{const a=[];cyl(a,0,13,0,.45,.45,26,col,8,1,3);cyl(a,0,.3,0,3.5,3.5,.15,col,16,1,3);return mesh(a);},gem=col=>{const a=[];cyl(a,0,.8,0,1.2,0,1.6,col,4,1,3);cyl(a,0,-.8,0,0,1.2,1.6,col,4,1,3);return mesh(a);};
