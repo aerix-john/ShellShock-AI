@@ -42,9 +42,10 @@ function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
  const speed=Math.hypot(wx,wz),dx=speed>.01?wx/speed:.8,dz=speed>.01?wz/speed:-.6;
  const swell=(x*dx+z*dz)*.105-time*(.95+speed*.07);
  const cross=x*.11-z*.14+time*.68;
- const amp=.03+Math.min(8,speed)*.0035;
+ const amp=.03+Math.min(12,speed)*.0045;
+ const tide=.075*Math.sin(time*.035)+.035*Math.sin(time*.013+1.1);
  const rainRipple=rain?Math.sin(x*.31+time*2.2)*Math.sin(z*.29-time*1.7)*.014:0;
- return WATER_BASE+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
+ return WATER_BASE+tide+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
 }
 function lakeWaterGeometry(time,wx,wz,rain){
  const a=[],cols=24,rows=20,x0=LAKE[0],x1=LAKE[2],z0=LAKE[1],z1=LAKE[3],col=0x247e9b;
@@ -55,7 +56,7 @@ function lakeWaterGeometry(time,wx,wz,rain){
   const q=[xa,waterHeightAt(xa,zb,time,wx,wz,rain),zb];
   const r=[xb,waterHeightAt(xb,zb,time,wx,wz,rain),zb];
   const t=[xb,waterHeightAt(xb,za,time,wx,wz,rain),za];
-  tri(a,p,q,r,col,0);tri(a,p,r,t,col,0);
+  tri(a,p,q,r,col,4);tri(a,p,r,t,col,4);
  }
  return a;
 }
