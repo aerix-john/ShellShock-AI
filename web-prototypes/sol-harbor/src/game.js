@@ -155,7 +155,7 @@ function update(dt){
  }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5);
   // Wind gently displaces an exposed pedestrian; movement remains controllable.
   const shelter=near(player.x,player.z).some(b=>b[2]-b[0]>2);
-  const exposure=shelter?.12:1;
+  const exposure=shelter ? .12 : 1;
   player.x+=(Math.sin(player.h)*s+wind.x*.11*exposure)*dt;
   player.z+=(Math.cos(player.h)*s+wind.z*.11*exposure)*dt;
   collide(player,.6);player.walk+=Math.abs(s)*dt;player.moving=!!s;}
