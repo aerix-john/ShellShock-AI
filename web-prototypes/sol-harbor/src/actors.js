@@ -126,6 +126,32 @@ const rainMesh=(()=>{const a=[],c=rgb(0xb8d6e8);for(let i=0;i<420;i++){
  tri(a,[x-w,y,z],[x+w,y,z],[x+dx+w,y+dy,z+dz],c,3);
  tri(a,[x-w,y,z],[x+dx+w,y+dy,z+dz],[x+dx-w,y+dy,z+dz],c,3);
  }return mesh(a);})();
+
+const debrisColors=[0x75964d,0xa77c42,0xc3a36a,0x6d7750,0xc8c5b5];
+const debrisParts=Array.from({length:52},()=>({x:(Math.random()-.5)*76,z:(Math.random()-.5)*76,y:.12+Math.random()*4,vx:(Math.random()-.5)*1.8,vy:(Math.random()-.5)*.8,vz:(Math.random()-.5)*1.8,size:.09+Math.random()*.13,angle:Math.random()*6.283,col:debrisColors[ri(debrisColors.length)],phase:Math.random()*6}));
+const DEBRIS_MESH=dynamicMesh([]);
+function updateDebris(dt,wx,wz,storm){
+ const a=[],windSpeed=Math.hypot(wx,wz);
+ for(const p of debrisParts){
+  const gust=.65+.35*Math.sin(p.phase+windSpeed*.4);
+  p.vx+=(wx*.42*gust+Math.sin(p.x*.18+p.z*.13)*.18)*dt;
+  p.vz+=(wz*.42*gust+Math.cos(p.z*.16-p.x*.12)*.18)*dt;
+  const lift=Math.max(0,windSpeed-1)*.34*Math.abs(Math.sin(p.phase+p.x*.1));
+  p.vy+=(lift-(storm?3.1:2.25))*dt;
+  const damping=Math.exp(-.62*dt);
+  p.vx*=damping;p.vz*=damping;p.vy*=Math.exp(-.3*dt);
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.angle+=dt*(2+windSpeed*.9);
+  if(p.y<.13){p.y=.13;if(p.vy<-.8)p.vy=-p.vy*.2;else p.vy=0;p.vx*=Math.exp(-1.4*dt);p.vz*=Math.exp(-1.4*dt);}
+  if(Math.abs(p.x)>43||Math.abs(p.z)>43){
+   p.x=(Math.random()-.5)*72;p.z=(Math.random()-.5)*72;p.y=.3+Math.random()*5;
+   p.vx=wx*.25+(Math.random()-.5);p.vz=wz*.25+(Math.random()-.5);p.vy=.4+Math.random();
+  }
+  const c=rgb(p.col),cs=Math.cos(p.angle),sn=Math.sin(p.angle),sz=p.size;
+  const v0=[p.x-cs*sz*.5,p.y,p.z-sn*sz*.5],v1=[p.x+cs*sz,p.y+sz*.12,p.z+sn*sz],v2=[p.x-sn*sz*.38,p.y+sz*.2,p.z+cs*sz*.38],v3=[p.x+cs*sz*.28,p.y+sz*.04,p.z+sn*sz*.28];
+  tri(a,v0,v1,v2,c,3);tri(a,v0,v2,v3,c,3);
+ }
+ updateDynamicMesh(DEBRIS_MESH,a);
+}
 const orb=(c,r)=>{const a=[];ball(a,0,0,0,r,r,r,c,12,3);return mesh(a);};
 const SUN=orb(0xfff0b8,26),MOON=orb(0xe8ecff,16);
 const beam=col=>{const a=[];cyl(a,0,13,0,.45,.45,26,col,8,1,3);cyl(a,0,.3,0,3.5,3.5,.15,col,16,1,3);return mesh(a);},gem=col=>{const a=[];cyl(a,0,.8,0,1.2,0,1.6,col,4,1,3);cyl(a,0,-.8,0,0,1.2,1.6,col,4,1,3);return mesh(a);};
