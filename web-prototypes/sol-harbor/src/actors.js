@@ -26,7 +26,7 @@ function carMesh(type,col){const k=type+col;if(cache[k])return cache[k];const a=
 const copLight=c=>{const a=[];box(a,0,0,0,.75,.28,.5,c,3);return mesh(a);};
 const RED=copLight(0xff2e4d),BLUE=copLight(0x2e8bff),DARK=copLight(0x2a2a44);
 const TYPES=['sedan','sedan','sports','suv','pickup','matatu','bus','sedan','suv'];
-const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2,roll:0,pitch:0,susp:0,suspV:0,ph:h,pv:0});
+const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2,roll:0,pitch:0,susp:0,suspV:0,waterY:0,ph:h,pv:0});
 // smooths heading/speed changes into a body roll (cornering lean) and pitch (brake dive / accel squat)
 function lean(c,dt){const dh=Math.atan2(Math.sin(c.h-c.ph),Math.cos(c.h-c.ph))/dt,dv=(c.v-c.pv)/dt,sf=Math.min(1,Math.abs(c.v)/22);
  const rollT=Math.max(-.2,Math.min(.2,dh*.11*sf)),pitchT=Math.max(-.07,Math.min(.1,-dv*.012));
