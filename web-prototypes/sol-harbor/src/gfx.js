@@ -52,6 +52,8 @@ function slab(a,x,y,z,pts,w,col,m=0){const c=rgb(col),n=pts.length,P=(i,s)=>[x+s
  for(let i=0;i<n;i++)quad(a,P(i,-1),P(i,1),P((i+1)%n,1),P((i+1)%n,-1),c,m,mid);
  for(const s of [-1,1])for(let i=1;i<n-1;i++)tri(a,P(0,s),P(i,s),P(i+1,s),c,m,mid);}
 function mesh(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10};}
+function dynamicMesh(a){const b=gl.createBuffer(),data=new Float32Array(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);return{b,n:a.length/10,capacity:data.length,dynamic:true};}
+function updateDynamicMesh(me,a){if(!me||!me.dynamic)throw new Error('Expected a dynamic mesh');const data=new Float32Array(a);gl.bindBuffer(gl.ARRAY_BUFFER,me.b);if(data.length!==me.capacity){gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);me.capacity=data.length;}else gl.bufferSubData(gl.ARRAY_BUFFER,0,data);me.n=data.length/10;}
 function draw(me,x,y,z,yaw=0,pitch=0,roll=0,s=1){gl.bindBuffer(gl.ARRAY_BUFFER,me.b);
  gl.vertexAttribPointer(A[0],3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A[1],3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A[2],3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A[3],1,gl.FLOAT,false,40,36);
  gl.uniform3f(U.off,x,y,z);gl.uniform3f(U.scl,s,s,s);gl.uniform1f(U.yaw,yaw);gl.uniform2f(U.rot,pitch,roll);gl.drawArrays(gl.TRIANGLES,0,me.n);}
