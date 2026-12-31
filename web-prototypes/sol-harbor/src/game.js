@@ -178,7 +178,7 @@ function update(dt){
  const wetRate=weather==='storm'?.42:weather==='rain'?.2:-.025;
  surfaceWetness=Math.max(0,Math.min(1,surfaceWetness+wetRate*dt));
  let me=player;
- if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',wet=isWater(c.x,c.z),top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*(wet ? .28 : 1),acc=(c.type==='sports'?22:heavy?11:17)*(wet ? .24 : 1);
+ if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',surface=surfaceAt(c.x,c.z,surfaceWetness),wet=surface.kind==='water',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*surface.maxSpeed,acc=(c.type==='sports'?22:heavy?11:17)*surface.drive;
   const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
   c.waterY+=(surface-c.waterY)*Math.min(1,dt*(wet?4:2.2));
   const speed=Math.abs(c.v),forward=c.v>=0;
@@ -188,19 +188,20 @@ function update(dt){
   const windForce=sideWind*windArea*(.16+speed*.012);
   c.h+=windForce*dt*.018;
   c.v-=Math.sign(c.v)*wind.speed*wind.speed*.0007*dt;
-  if(gas>0)c.v+=(forward?acc:40)*dt;
-  else if(gas<0)c.v-=(forward?36:12)*dt;
-  else c.v-=c.v*(.16+speed*.012)*dt;
-  if(K.hand)c.v-=c.v*2.8*dt;
+  if(gas>0)c.v+=(forward?acc:40*surface.grip)*dt;
+  else if(gas<0)c.v-=(forward?36:12)*surface.grip*dt;
+  else c.v-=c.v*(.16+speed*.012+surface.drag)*dt;
+  if(K.hand)c.v-=c.v*2.8*surface.grip*dt;
   if(wet)c.v*=Math.exp(-1.45*dt);
   c.v=Math.max(-Math.min(12,top),Math.min(top,c.v));
   const speedFactor=Math.min(1,speed/7);
-  const steeringRate=(K.hand?2.75:1.9)*(heavy?.72:1)*(.28+.72*speedFactor);
+  const steeringRate=(K.hand?2.75:1.9)*(heavy?.72:1)*(.28+.72*speedFactor)*(.55+.45*surface.grip);
   const reverseSign=c.v<-.5?-1:1;
   c.h+=turn*dt*steeringRate*reverseSign;
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
   if(collideVehicle(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);shakeT=.35;shakeMag=Math.min(1,Math.abs(c.v)/38);}}
   lean(c,dt);
+  if(surface.roughness>0)c.suspV+=Math.sin(c.x*.17+c.z*.13+wind.phase*8)*surface.roughness*Math.min(1,speed/12)*dt*40;
   screechT-=dt;if(K.hand&&Math.abs(c.v)>8&&screechT<=0){screechT=.32;screech();}
   else if(turn&&Math.abs(c.v)>24&&Math.abs(turn)>0&&screechT<=0){screechT=.4;screech();}
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
@@ -309,7 +310,7 @@ function render(time,dt){
  const proj=[t/asp,0,0,0,0,t,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
  gl.uniformMatrix4fv(U.vp,false,mul(proj,view));gl.uniform3fv(U.eye,shakeEye);
  const ang=(clockT-6)/12*Math.PI,sd=[Math.cos(ang)*.75,Math.sin(ang),-.45],sl=Math.hypot(...sd),sun=sd.map(v=>v/sl);
- gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);gl.uniform1f(U.lightning,lightningFlash);gl.uniform1f(U.wetness,surfaceWetness);
+ gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);gl.uniform1f(U.lightning,lightningFlash);gl.uniform1f(U.wetness,surfaceWetness);gl.uniform3f(U.wind,wind.x,0,wind.z);gl.uniform1f(U.windTime,wind.phase);
  draw(sun[1]>-.1?SUN:MOON,shakeEye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,shakeEye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
  draw(landMesh,0,0,0);
  updateLakeWater(wind.phase,wind.x,wind.z,weather!=='clear');
