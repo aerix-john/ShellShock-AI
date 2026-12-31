@@ -179,8 +179,8 @@ function update(dt){
  surfaceWetness=Math.max(0,Math.min(1,surfaceWetness+wetRate*dt));
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',surface=surfaceAt(c.x,c.z,surfaceWetness),wet=surface.kind==='water',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*surface.maxSpeed,acc=(c.type==='sports'?22:heavy?11:17)*surface.drive;
-  const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
-  c.waterY+=(surface-c.waterY)*Math.min(1,dt*(wet?4:2.2));
+  const waterLevel=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
+  c.waterY+=(waterLevel-c.waterY)*Math.min(1,dt*(wet?4:2.2));
   const speed=Math.abs(c.v),forward=c.v>=0;
   // Crosswind pushes broadside vehicles more than streamlined sports cars.
   const sideWind=wind.x*Math.cos(c.h)-wind.z*Math.sin(c.h);
