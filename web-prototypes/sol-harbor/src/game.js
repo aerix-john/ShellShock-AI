@@ -306,7 +306,7 @@ function render(time,dt){
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
  // Small lake boats rise and fall with the same computed water surface.
  for(const b of floatBoats)if(see(b,260)){
-  const bob=waterHeightAt(b.x,b.z,wind.phase,wind.x,wind.z,weather==='rain')-.145;
+  const bob=waterHeightAt(b.x,b.z,wind.phase,wind.x,wind.z,weather==='rain')-WATER_BASE;
   draw(b.m,0,bob+Math.sin(time*.7+b.phase)*.012,0);
  }
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
