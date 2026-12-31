@@ -43,7 +43,7 @@ function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
  const swell=(x*dx+z*dz)*.105-time*(.95+speed*.07);
  const cross=x*.11-z*.14+time*.68;
  const amp=.03+Math.min(12,speed)*.0045;
- const tide=.075*Math.sin(time*.035)+.035*Math.sin(time*.013+1.1);
+ const tide=.075*Math.sin(time*.017)+.035*Math.sin(time*.0068+1.1);
  const rainRipple=rain?Math.sin(x*.31+time*2.2)*Math.sin(z*.29-time*1.7)*.014:0;
  return WATER_BASE+tide+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
 }
