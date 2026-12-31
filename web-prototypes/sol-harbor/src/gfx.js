@@ -24,7 +24,7 @@ if(mt>4.5&&mt<5.5&&N.y>.5){
  float spec=pow(max(dot(N,H),0.),24.);
  col=mix(col,col*.48,clamp(wetness,0.,1.))+vec3(.34,.42,.5)*spec*wetness;
 }
-if(mt>3.5){
+if(mt>3.5&&mt<4.5){
  vec3 V=normalize(eye-wp),H=normalize(V+sun);
  float fresnel=pow(1.-max(dot(N,V),0.),3.);
  float spec=pow(max(dot(N,H),0.),42.);
@@ -32,7 +32,7 @@ if(mt>3.5){
  col=water*light+vec3(.72,.86,.94)*spec*.95+vec3(.10,.19,.23)*fresnel;
  gl_FragColor=vec4(col,1.);return;
 }
-if(mt>2.5){gl_FragColor=vec4(vc,1.);return;}
+if(mt>2.5&&mt<3.5){gl_FragColor=vec4(vc,1.);return;}
 float fog=clamp((distance(wp,eye)-140.)/380.,0.,1.);gl_FragColor=vec4(mix(col,sky,fog),1.);}`;
 const prog=gl.createProgram();
 for(const [t,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(prog,s);}
