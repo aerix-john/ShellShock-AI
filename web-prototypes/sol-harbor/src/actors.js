@@ -36,19 +36,49 @@ function trafficCar(){const a=ri(nodes.length),b=nodes[a].to[ri(nodes[a].to.leng
 
 // ---------- people ----------
 const SKIN=[0x8d5a3b,0x6b4028,0xc98f68,0xe8b894,0xa9714b],HAIR=[0x17120f,0x2b1a10,0x6b3a1c,0xbfbfc4,0xd8a648];
-function manMeshes(shirt,pants,skin,hair,style){const t=[],arm=[],leg=[];
- cyl(t,0,1.66,0,.31,.43,.95,shirt,8);ball(t,0,2.1,0,.45,.19,.28,shirt,8);cyl(t,0,1.22,0,.33,.3,.3,pants,8);
- cyl(t,0,2.32,0,.12,.12,.22,skin,6);ball(t,0,2.66,0,.285,.33,.285,skin,10);
- for(const s of [-.1,.1]){box(t,s,2.71,.27,.08,.08,.05,0xffffff);box(t,s,2.71,.295,.04,.055,.03,0x1a1414);}box(t,0,2.6,.3,.065,.12,.08,skin);box(t,0,2.48,.27,.15,.032,.05,0x8a3a3a);
- if(style===0)ball(t,0,2.85,-.04,.31,.21,.31,hair,9);
- else if(style===1)ball(t,0,2.93,-.08,.42,.35,.4,hair,10);
- else if(style===2){ball(t,0,2.86,-.05,.32,.23,.33,hair,9);box(t,0,2.47,-.25,.52,.7,.17,hair);}
- else if(style===3){ball(t,0,2.88,0,.31,.19,.31,shirt,9);box(t,0,2.87,.31,.37,.065,.26,shirt);}
- else{ball(t,0,2.85,-.04,.31,.21,.31,hair,9);ball(t,0,3.09,-.15,.18,.18,.18,hair,8);}
- if(style===2||style===4)cyl(t,0,1.08,0,.5,.3,.55,pants,9);
- cyl(arm,0,-.22,0,.12,.14,.48,shirt,6);cyl(arm,0,-.68,0,.085,.1,.47,skin,6);ball(arm,0,-.98,0,.1,.12,.1,skin,6);
- cyl(leg,0,-.58,0,.12,.185,1.16,pants,6);box(leg,0,-1.2,.11,.26,.17,.52,0x23202c);
- return{t:mesh(t),arm:mesh(arm),leg:mesh(leg)};}
+function manMeshes(shirt,pants,skin,hair,style){
+ const t=[],arm=[],leg=[],dark=0x25212a,shoe=0x25232b,white=0xe8e5df;
+ // Layered torso, waist and neck create a less block-like human silhouette.
+ cyl(t,0,1.66,0,.29,.39,.88,shirt,10);
+ ball(t,0,2.04,0,.43,.2,.27,shirt,10);
+ cyl(t,0,1.2,0,.31,.3,.28,pants,10);
+ cyl(t,0,2.28,0,.115,.12,.2,skin,8);
+ // Collar, shirt placket and small garment details.
+ cyl(t,0,2.18,.015,.16,.13,.12,white,8);
+ box(t,0,1.76,.285,.045,.55,.035,dark);
+ box(t,-.2,1.83,.255,.19,.22,.035,shirt);
+ box(t,.2,1.83,.255,.19,.22,.035,shirt);
+ box(t,0,1.32,.02,.68,.09,.34,dark);
+ // Head, ears and a projecting nose.
+ ball(t,0,2.66,0,.285,.33,.285,skin,12);
+ ball(t,-.29,2.65,0,.065,.095,.07,skin,8);
+ ball(t,.29,2.65,0,.065,.095,.07,skin,8);
+ ball(t,0,2.58,.286,.055,.07,.065,skin,8);
+ // Eyes, brows and mouth are oriented toward the character's forward (+Z) side.
+ for(const s of [-1,1]){
+  ball(t,s*.105,2.72,.255,.052,.045,.025,white,8);
+  ball(t,s*.105,2.72,.28,.023,.03,.016,0x211b19,7);
+  box(t,s*.105,2.79,.265,.12,.025,.035,hair);
+ }
+ box(t,0,2.48,.27,.14,.025,.035,0x713d3b);
+ // Distinct hair silhouettes; style 3 is a close-cropped cut.
+ if(style===0)ball(t,0,2.85,-.04,.31,.21,.31,hair,10);
+ else if(style===1){ball(t,0,2.93,-.08,.42,.35,.4,hair,11);ball(t,0,2.83,.18,.28,.13,.16,hair,8);}
+ else if(style===2){ball(t,0,2.86,-.05,.32,.23,.33,hair,10);box(t,0,2.47,-.25,.52,.7,.17,hair);}
+ else if(style===3){ball(t,0,2.88,0,.31,.19,.31,shirt,10);box(t,0,2.87,.31,.37,.065,.26,shirt);}
+ else{ball(t,0,2.85,-.04,.31,.21,.31,hair,10);ball(t,0,3.09,-.15,.18,.18,.18,hair,9);}
+ // Arms: short sleeves, forearms and hands, with a slight shoulder cap.
+ cyl(arm,0,-.18,0,.145,.17,.42,shirt,8);
+ ball(arm,0,-.39,0,.15,.16,.15,shirt,8);
+ cyl(arm,0,-.68,0,.085,.105,.48,skin,8);
+ ball(arm,0,-.98,0,.105,.12,.105,skin,8);
+ // Legs with shaped trousers and shoes.
+ cyl(leg,0,-.48,0,.13,.18,.9,pants,8);
+ cyl(leg,0,-.91,0,.12,.13,.28,pants,8);
+ box(leg,0,-1.2,.13,.29,.17,.55,shoe);
+ box(leg,0,-1.105,.29,.23,.035,.12,0x77747a);
+ return{t:mesh(t),arm:mesh(arm),leg:mesh(leg)};
+}
 function drawMan(p,y=0){const m=p.m,walking=p.moving?1:0,s=Math.sin(p.walk*1.9)*.65*walking,h=p.h;
  if(p.down>0){draw(m.t,p.x,y+.4,p.z,h,-1.5);return;}
  const bob=Math.abs(Math.sin(p.walk*1.9))*.065*walking,hip=Math.sin(p.walk*1.9)*.045*walking,hy=1.28;
