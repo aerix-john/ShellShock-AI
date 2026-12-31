@@ -117,8 +117,12 @@ const PLACE={lighthouse:{x:700,z:540,n:'the lighthouse'},farm:{x:650,z:-170,n:'G
 {const a=chunk(226,262);box(a,226,11,262,5,22,5,0xc9a27a);for(const s of [-1,1]){cyl(a,226+s*2.6,18,262,1.8,1.8,.2,0xfdf8e8,12,0,2);cyl(a,226,18,262+s*2.6,1.8,1.8,.2,0xfdf8e8,12,2,2);}cyl(a,226,24.5,262,4,0,5,0x7a3b36,4);solid(223,259,229,265);}
 for(let k=0;k<12;k++){const x=40+k*38+rnd()*10,z=545+rnd()*20;if(Math.abs(x-120)<14)continue;const a=chunk(x,z),c=pick([0xff4f8b,0x2ec4ff,0xffc43d,0xffffff]);cyl(a,x,1.4,z,.1,.1,2.8,0xe0e0e0,5);cyl(a,x,3,z,2.6,0,.9,c,9);box(a,x+2,.2,z+1,1.2,.15,2.6,0x4be3b0);}
 for(let x=-300;x<790;x+=26)if(Math.abs(x-700)>14){palm(x+rnd()*6,494+rnd()*5);}
-{const a=chunk(-84,135);box(a,-96,.35,135,22,.3,4,0x9c7450);for(let x=-106;x<-86;x+=4)for(const z of [133,137])cyl(a,x,.3,z,.3,.3,1.2,0x6b4a30,5);
- for(const [x,z,c] of [[-150,110,0xff6b35],[-200,170,0xf4f4f4]]){const b=chunk(x,z);slab(b,x,.1,z,[[-3,.9],[3,.9],[2,0],[-2,0]],2,c);cyl(b,x,2.6,z,.08,.08,3.6,0x6b4a30,5);slab(b,x,1.6,z+.9,[[0,0],[2,0],[0,2.6]],.1,0xffffff);}}
+{const a=chunk(-84,135);box(a,-96,.35,135,22,.3,4,0x9c7450);for(let x=-106;x<-86;x+=4)for(const z of [133,137])cyl(a,x,.3,z,.3,.3,1.2,0x6b4a30,5);}
+const floatBoats=[];
+for(const [x,z,c] of [[-150,110,0xff6b35],[-200,170,0xf4f4f4]]){
+ const b=[];slab(b,x,.1,z,[[-3,.9],[3,.9],[2,0],[-2,0]],2,c);cyl(b,x,2.6,z,.08,.08,3.6,0x6b4a30,5);slab(b,x,1.6,z+.9,[[0,0],[2,0],[0,2.6]],.1,0xffffff);
+ floatBoats.push({x,z,m:mesh(b),phase:floatBoats.length*2.1});
+}
 for(const [x,z] of [[-250,-205],[-192,-205],[-165,-205],[-250,-150],[-190,-150],[-165,-150],[-192,-97],[-245,-97],[-118,-150]])house(x,z,9,8,pick([0xe6b98a,0xf0d9b0,0xd99a7a]),pick([0xb5473c,0x8a6b3a,0x3f7a6a]));
 {const a=chunk(650,-190);house(650,-200,16,11,0xc1443a,0x6d2b28);house(615,-195,9,8,0xf0d9b0,0x445a7a);cyl(a,675,7,-200,3.4,3.4,14,0xc9ccd4,10);ball(a,675,14,-200,3.4,2,3.4,0x9aa0ac,10);solid(672,-204,679,-196);
  for(let x=600;x<=760;x+=8)for(const z of [-138,-60])if(z<-60||x<700){const b=chunk(x,z);box(b,x,.8,z,.3,1.6,.3,0x8a6a45);box(b,x+4,1.2,z,8,.15,.12,0x8a6a45);}
