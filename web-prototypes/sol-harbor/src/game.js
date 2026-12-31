@@ -15,7 +15,7 @@ FOLK.forEach(([name,job,story,more],id)=>{const [x0,z0,w,d]=HOMES[id]||loops[id]
  const c=corner(p);p.x=c[0];p.z=c[1];p.s++;people.push(p);});
 function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+c[0],p.z0+c[1]];}
 
-let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false;
+let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
 try{const s=JSON.parse(localStorage.getItem('solharbor2'))||{};cash=s.cash||+localStorage.getItem('solcash')||0;(s.heard||[]).forEach(i=>heard.add(i));(s.done||[]).forEach(i=>done.add(i));}catch(e){}
 const save=()=>{try{localStorage.setItem('solharbor2',JSON.stringify({cash,heard:[...heard],done:[...done]}))}catch(e){}};
@@ -38,6 +38,7 @@ function startSound(){if(ac)return;try{ac=new (window.AudioContext||window.webki
 function tone(f,dur,type='sine',vol=.15,to=f,delay=0){if(!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+dur);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05);}
 const coin=()=>{tone(880,.12,'square',.08);tone(1320,.25,'square',.08,1320,.1);};
+const screech=()=>tone(1500+Math.random()*300,.28,'sawtooth',.045,650);
 const CALL={cow:()=>tone(150,1.1,'sawtooth',.12,95),goat:()=>{for(let i=0;i<4;i++)tone(520,.09,'sawtooth',.07,430,i*.1);},dog:()=>{tone(420,.12,'square',.1,200);tone(420,.12,'square',.1,200,.22);},
  elephant:()=>tone(260,1,'sawtooth',.13,640),zebra:()=>{for(let i=0;i<3;i++)tone(700,.14,'square',.05,380,i*.16);},giraffe:()=>tone(90,.8,'sine',.12,80)};
 function ambience(dt,me){if(!ac)return;const t=ac.currentTime,day=daylight();
@@ -112,7 +113,10 @@ function update(dt){
   c.v=Math.max(-12,Math.min(top,c.v));
   c.h+=turn*dt*(K.hand?3.1:2.1)*(heavy?.75:1)*Math.max(-1,Math.min(1,c.v/10));
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
-  if(collide(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);}c.v*=Math.pow(.05,dt);}
+  if(collide(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);shakeT=.35;shakeMag=Math.min(1,Math.abs(c.v)/38);}c.v*=Math.pow(.05,dt);}
+  lean(c,dt);
+  screechT-=dt;if(K.hand&&Math.abs(c.v)>8&&screechT<=0){screechT=.32;screech();}
+  else if(turn&&Math.abs(c.v)>24&&Math.abs(turn)>0&&screechT<=0){screechT=.4;screech();}
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
  }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5);player.x+=Math.sin(player.h)*s*dt;player.z+=Math.cos(player.h)*s*dt;collide(player,.6);player.walk+=Math.abs(s)*dt;player.moving=!!s;}
  if(talking&&(talkT<=0||dist(talking,player)>12)){talking=null;$('talk').hidden=true;}
@@ -122,8 +126,8 @@ function update(dt){
    let q=lane(c);const rx=me.x-c.x,rz=me.z-c.z,ahead=rx*q.fx+rz*q.fz,side=Math.abs(rx*q.fz-rz*q.fx);
    c.v=(ahead>0&&ahead<c.r+8&&side<3)?0:c.sp;c.t+=c.v*dt;
    if(c.t>=q.l){c.t-=q.l;const o=nodes[c.b].to.filter(n=>n!==c.a),from=c.b;c.b=o.length?o[ri(o.length)]:c.a;c.a=from;}
-   q=lane(c);const k=Math.min(1,dt*7);c.x+=(q.x-c.x)*k;c.z+=(q.z-c.z)*k;c.h=turnTo(c.h,Math.atan2(q.fx,q.fz),dt*5);
-  }else if(c.v){c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collide(c,c.r);if(Math.abs(c.v)<.3)c.v=0;}
+   q=lane(c);const k=Math.min(1,dt*7);c.x+=(q.x-c.x)*k;c.z+=(q.z-c.z)*k;c.h=turnTo(c.h,Math.atan2(q.fx,q.fz),dt*5);lean(c,dt);
+  }else if(c.v){c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collide(c,c.r);if(Math.abs(c.v)<.3)c.v=0;lean(c,dt);}
   if(inCar){const gap=c.r+inCar.r-.4,d=dist(c,inCar)||1;if(d<gap){inCar.x=c.x+(inCar.x-c.x)/d*gap;inCar.z=c.z+(inCar.z-c.z)/d*gap;if(Math.abs(inCar.v)>14){heat(1);tone(100,.25,'sawtooth',.18,50);}inCar.v*=.7;}}
  }
  for(const p of people){
@@ -149,7 +153,7 @@ function update(dt){
   let tx=me.x,tz=me.z;const d=dist(c,me);closest=Math.min(closest,d);
   if(!(d<60&&clear(c,me))){if(dist(nodes[c.n],c)<5)c.n=route[c.n];tx=nodes[c.n].x;tz=nodes[c.n].z;}else c.n=nearest(c);
   c.h=turnTo(c.h,Math.atan2(tx-c.x,tz-c.z),dt*4.5);
-  const sp=d<4.2?0:18+wanted*2.5;c.x+=Math.sin(c.h)*sp*dt;c.z+=Math.cos(c.h)*sp*dt;collide(c,1.8);
+  const sp=d<4.2?0:18+wanted*2.5;c.v=sp;c.x+=Math.sin(c.h)*sp*dt;c.z+=Math.cos(c.h)*sp*dt;collide(c,1.8);lean(c,dt);
   for(const o of cops)if(o!==c&&dist(o,c)<3.6){c.x+=(c.x-o.x)*dt*3;c.z+=(c.z-o.z)*dt*3;}
   if(d<5.2)touching=true;
  }
@@ -166,6 +170,7 @@ function update(dt){
   else{let t;do t=spot();while(dist(me,t)<150||dist(me,t)>600);const d=Math.abs(t.x-me.x)+Math.abs(t.z-me.z);job={t:25+d/9,pay:Math.round(50+d/2)};target=t;say('Package picked up');tone(600,.2,'triangle',.15,900);}
  }
  dragT-=dt;if(dragT<=0&&drag===null&&(inCar||player.moving))camOff*=Math.pow(.15,dt);
+ shakeT=Math.max(0,shakeT-dt);
  ambience(dt,me);
 }
 
@@ -183,26 +188,35 @@ function render(time,dt){
  let want=[me.x-Math.sin(yaw)*back,up,me.z-Math.cos(yaw)*back];
  for(let k=1;k<=12;k++){const x=me.x+(want[0]-me.x)*k/12,z=me.z+(want[2]-me.z)*k/12;if(near(x,z).some(s=>s[2]-s[0]>2&&s!==undefined&&x>s[0]-.5&&x<s[2]+.5&&z>s[1]-.5&&z<s[3]+.5&&!(s[0]===LAKE[0]&&s[1]===LAKE[1]))){const f=(k-1)/12;want=[me.x+(want[0]-me.x)*f,up+(12-k)*.7,me.z+(want[2]-me.z)*f];break;}}
  if(!eye||Math.hypot(eye[0]-want[0],eye[2]-want[2])>80)eye=want.slice();eye=mix(eye,want,Math.min(1,dt*8));
- let f=[me.x-eye[0],2.6-eye[1],me.z-eye[2]];const fl=Math.hypot(...f);f=f.map(v=>v/fl);
+ let shakeEye=eye;
+ if(shakeT>0){const m=shakeT*shakeMag*1.6;shakeEye=[eye[0]+(Math.random()-.5)*m,eye[1]+(Math.random()-.5)*m*.6,eye[2]+(Math.random()-.5)*m];}
+ let f=[me.x-shakeEye[0],2.6-shakeEye[1],me.z-shakeEye[2]];const fl=Math.hypot(...f);f=f.map(v=>v/fl);
  let r=[-f[2],0,f[0]];const rl=Math.hypot(...r);r=r.map(v=>v/rl);
- const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],dot=a=>a[0]*eye[0]+a[1]*eye[1]+a[2]*eye[2];
+ const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],dot=a=>a[0]*shakeEye[0]+a[1]*shakeEye[1]+a[2]*shakeEye[2];
  const view=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r),-dot(u),dot(f),1];
  const asp=w/h,t=1/Math.tan((asp<1?78:62)*Math.PI/360),nr=1,fr=1800;
  const proj=[t/asp,0,0,0,0,t,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
- gl.uniformMatrix4fv(U.vp,false,mul(proj,view));gl.uniform3fv(U.eye,eye);
+ gl.uniformMatrix4fv(U.vp,false,mul(proj,view));gl.uniform3fv(U.eye,shakeEye);
  const ang=(clockT-6)/12*Math.PI,sd=[Math.cos(ang)*.75,Math.sin(ang),-.45],sl=Math.hypot(...sd),sun=sd.map(v=>v/sl);
  gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);
- draw(sun[1]>-.1?SUN:MOON,eye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,eye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
+ draw(sun[1]>-.1?SUN:MOON,shakeEye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,shakeEye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
  draw(landMesh,0,0,0);
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
- for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,0,c.z,c.h);
+ gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
+ for(const c of cars)if(see(c,300))shadow(c.x,c.z,c.r,1.1);
+ for(const c of cops)shadow(c.x,c.z,2.1);
+ for(const p of people)if(see(p,170))shadow(p.x,p.z,.55);
+ if(!inCar)shadow(player.x,player.z,.55);
+ for(const q of animals)if(see(q,300))shadow(q.x,q.z,SPEC[q.k].L*.4);
+ gl.disable(gl.POLYGON_OFFSET_FILL);
+ for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,0,c.z,c.h,c.pitch,c.roll);
  const flash=Math.floor(time*6)%2;
- for(const c of cops){draw(carMesh('sedan',c.col),c.x,0,c.z,c.h);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4);}
+ for(const c of cops){draw(carMesh('sedan',c.col),c.x,0,c.z,c.h,c.pitch,c.roll);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4);}
  for(const p of people)if(see(p,170))drawMan(p);
  if(!inCar)drawMan(player);
- for(const q of animals)if(see(q,300))drawAnimal(q);
+ for(const q of animals)if(see(q,300))drawAnimal(q,time);
  for(const b of birds){const x=b.x+Math.cos(b.a)*b.r,z=b.z+Math.sin(b.a)*b.r;if(!see({x,z},350))continue;const y=b.y+Math.sin(time+b.p),hd=Math.atan2(-Math.sin(b.a),Math.cos(b.a)),fl=Math.sin(time*9+b.p)*.6,o={x,z};
   draw(birdBody,x,y,z,hd);child(WL,o,hd,0,y,0,0,-fl);child(WR,o,hd,0,y,0,0,fl);}
  const mark=(o,k)=>{draw(MARK[k][0],o.x,0,o.z,time);draw(MARK[k][1],o.x,5+Math.sin(time*3)*.5,o.z,time*2);};

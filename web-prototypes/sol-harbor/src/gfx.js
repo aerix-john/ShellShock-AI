@@ -18,7 +18,7 @@ vec3 light=vec3(.22,.25,.38)+day*(vec3(.30,.30,.30)+.12*N.y+d*vec3(.55,.48,.36))
 if(mt>.5&&mt<1.5&&abs(N.y)<.5){float u=abs(N.x)>.5?wp.z:wp.x;vec2 g=vec2(u/2.4,wp.y/3.2),f=fract(g),id=floor(g);
  if(f.x>.1&&f.x<.9&&f.y>.22&&f.y<.86){float h=fract(sin(dot(id,vec2(12.99,78.23))+vc.r*31.)*4375.85);
   vec3 glass=mix(vec3(.10,.14,.24),sky,.25+.35*f.y)*(.5+.5*day);col=mix(glass,vec3(1.,.85,.5),step(.55,h)*smoothstep(.2,.8,night));}}
-if(mt>1.5&&mt<2.5)col=mix(col,vc*1.15,smoothstep(.2,.7,night));
+if(mt>1.5&&mt<2.5)col=mix(col,vc*1.5,smoothstep(.15,.65,night));
 if(mt>2.5){gl_FragColor=vec4(vc,1.);return;}
 float fog=clamp((distance(wp,eye)-140.)/380.,0.,1.);gl_FragColor=vec4(mix(col,sky,fog),1.);}`;
 const prog=gl.createProgram();
@@ -57,3 +57,10 @@ function draw(me,x,y,z,yaw=0,pitch=0,roll=0,s=1){gl.bindBuffer(gl.ARRAY_BUFFER,m
  gl.uniform3f(U.off,x,y,z);gl.uniform3f(U.scl,s,s,s);gl.uniform1f(U.yaw,yaw);gl.uniform2f(U.rot,pitch,roll);gl.drawArrays(gl.TRIANGLES,0,me.n);}
 // draw a child at local offset (lx,ly,lz) of an object with heading h
 function child(me,o,h,lx,ly,lz,pitch,roll,s=1,base=0){const sn=Math.sin(h),k=Math.cos(h);draw(me,o.x+(lx*k+lz*sn)*s,base+ly*s,o.z+(-lx*sn+lz*k)*s,h,pitch,roll,s);}
+
+// a flat unlit blob shadow, meant to be drawn with gl.polygonOffset so it sits just above the ground without z-fighting
+const SHADOW_Y=.1;
+const shadowMesh=(()=>{const a=[];ball(a,0,0,0,1,.045,1,0x0c0f18,10,3);return mesh(a);})();
+function shadow(x,z,r,k=1){draw(shadowMesh,x,SHADOW_Y,z,0,0,0,r*k);}
+// static version: bakes a shadow disc straight into a world chunk's geometry array (for buildings/props)
+function groundShadow(a,x,z,rx,rz=rx){ball(a,x,.1,z,rx,.04,rz,0x11141c,10,3);}

@@ -1,5 +1,5 @@
 // ---------- vehicles ----------
-const COLORS=[0xff4f8b,0x2ec4ff,0xffc43d,0x8d5bff,0xf4f4f4,0x23233a,0xff6b35,0x2fbf71,0xd63a3a,0x9fb0c0];
+const COLORS=[0xf2f2f2,0xf2f2f2,0x1d1d26,0x1d1d26,0xb9bec7,0xb9bec7,0x6d7686,0x8a2f2f,0x25406b,0x2e7a52,0xd99a2b,0xb34a2e];
 const ri=n=>Math.floor(Math.random()*n);
 const cache={};
 function carMesh(type,col){const k=type+col;if(cache[k])return cache[k];const a=[],glass=0x2b3550;
@@ -26,29 +26,34 @@ function carMesh(type,col){const k=type+col;if(cache[k])return cache[k];const a=
 const copLight=c=>{const a=[];box(a,0,0,0,.75,.28,.5,c,3);return mesh(a);};
 const RED=copLight(0xff2e4d),BLUE=copLight(0x2e8bff),DARK=copLight(0x2a2a44);
 const TYPES=['sedan','sedan','sports','suv','pickup','matatu','bus','sedan','suv'];
-const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2});
+const car=(x,z,h,type,col)=>({x,z,h,type,col,v:0,r:type==='bus'?3:type==='matatu'?2.4:2,roll:0,pitch:0,ph:h,pv:0});
+// smooths heading/speed changes into a body roll (cornering lean) and pitch (brake dive / accel squat)
+function lean(c,dt){const dh=Math.atan2(Math.sin(c.h-c.ph),Math.cos(c.h-c.ph))/dt,dv=(c.v-c.pv)/dt,sf=Math.min(1,Math.abs(c.v)/22);
+ const rollT=Math.max(-.2,Math.min(.2,dh*.11*sf)),pitchT=Math.max(-.07,Math.min(.1,-dv*.012));
+ c.roll+=(rollT-c.roll)*Math.min(1,dt*6);c.pitch+=(pitchT-c.pitch)*Math.min(1,dt*6);c.ph=c.h;c.pv=c.v;}
 function lane(c){const a=nodes[c.a],b=nodes[c.b],l=Math.hypot(b.x-a.x,b.z-a.z),fx=(b.x-a.x)/l,fz=(b.z-a.z)/l;return{x:a.x+fx*c.t-fz*3.5,z:a.z+fz*c.t+fx*3.5,fx,fz,l};}
 function trafficCar(){const a=ri(nodes.length),b=nodes[a].to[ri(nodes[a].to.length)],c=car(0,0,0,TYPES[ri(TYPES.length)],COLORS[ri(COLORS.length)]);Object.assign(c,{a,b,t:0,ai:true,sp:9+Math.random()*5});const q=lane(c);c.t=Math.random()*q.l;const p=lane(c);c.x=p.x;c.z=p.z;c.h=Math.atan2(p.fx,p.fz);return c;}
 
 // ---------- people ----------
 const SKIN=[0x8d5a3b,0x6b4028,0xc98f68,0xe8b894,0xa9714b],HAIR=[0x17120f,0x2b1a10,0x6b3a1c,0xbfbfc4,0xd8a648];
 function manMeshes(shirt,pants,skin,hair,style){const t=[],arm=[],leg=[];
- cyl(t,0,1.62,0,.34,.47,.95,shirt,8);ball(t,0,2.08,0,.48,.2,.3,shirt,8);cyl(t,0,1.1,0,.36,.33,.3,pants,8);
- cyl(t,0,2.3,0,.13,.13,.22,skin,6);ball(t,0,2.66,0,.31,.36,.31,skin,10);
- for(const s of [-.11,.11]){box(t,s,2.71,.29,.09,.09,.05,0xffffff);box(t,s,2.71,.315,.045,.06,.03,0x1a1414);}box(t,0,2.6,.32,.07,.13,.08,skin);box(t,0,2.47,.29,.16,.035,.05,0x8a3a3a);
- if(style===0)ball(t,0,2.85,-.04,.34,.23,.34,hair,9);
- else if(style===1)ball(t,0,2.93,-.08,.46,.38,.43,hair,10);
- else if(style===2){ball(t,0,2.86,-.05,.35,.25,.36,hair,9);box(t,0,2.45,-.27,.56,.75,.18,hair);}
- else if(style===3){ball(t,0,2.88,0,.34,.2,.34,shirt,9);box(t,0,2.87,.33,.4,.07,.28,shirt);}
- else{ball(t,0,2.85,-.04,.34,.23,.34,hair,9);ball(t,0,3.1,-.16,.2,.2,.2,hair,8);}
- if(style===2||style===4)cyl(t,0,.95,0,.55,.33,.55,pants,9);
- cyl(arm,0,-.22,0,.13,.15,.46,shirt,6);cyl(arm,0,-.66,0,.09,.11,.45,skin,6);ball(arm,0,-.94,0,.11,.13,.11,skin,6);
- cyl(leg,0,-.52,0,.13,.2,1.02,pants,6);box(leg,0,-1.06,.1,.27,.18,.5,0x23202c);
+ cyl(t,0,1.66,0,.31,.43,.95,shirt,8);ball(t,0,2.1,0,.45,.19,.28,shirt,8);cyl(t,0,1.22,0,.33,.3,.3,pants,8);
+ cyl(t,0,2.32,0,.12,.12,.22,skin,6);ball(t,0,2.66,0,.285,.33,.285,skin,10);
+ for(const s of [-.1,.1]){box(t,s,2.71,.27,.08,.08,.05,0xffffff);box(t,s,2.71,.295,.04,.055,.03,0x1a1414);}box(t,0,2.6,.3,.065,.12,.08,skin);box(t,0,2.48,.27,.15,.032,.05,0x8a3a3a);
+ if(style===0)ball(t,0,2.85,-.04,.31,.21,.31,hair,9);
+ else if(style===1)ball(t,0,2.93,-.08,.42,.35,.4,hair,10);
+ else if(style===2){ball(t,0,2.86,-.05,.32,.23,.33,hair,9);box(t,0,2.47,-.25,.52,.7,.17,hair);}
+ else if(style===3){ball(t,0,2.88,0,.31,.19,.31,shirt,9);box(t,0,2.87,.31,.37,.065,.26,shirt);}
+ else{ball(t,0,2.85,-.04,.31,.21,.31,hair,9);ball(t,0,3.09,-.15,.18,.18,.18,hair,8);}
+ if(style===2||style===4)cyl(t,0,1.08,0,.5,.3,.55,pants,9);
+ cyl(arm,0,-.22,0,.12,.14,.48,shirt,6);cyl(arm,0,-.68,0,.085,.1,.47,skin,6);ball(arm,0,-.98,0,.1,.12,.1,skin,6);
+ cyl(leg,0,-.58,0,.12,.185,1.16,pants,6);box(leg,0,-1.2,.11,.26,.17,.52,0x23202c);
  return{t:mesh(t),arm:mesh(arm),leg:mesh(leg)};}
-function drawMan(p,y=0){const m=p.m,s=Math.sin(p.walk*1.9)*.65*(p.moving?1:0),h=p.h;
+function drawMan(p,y=0){const m=p.m,walking=p.moving?1:0,s=Math.sin(p.walk*1.9)*.65*walking,h=p.h;
  if(p.down>0){draw(m.t,p.x,y+.4,p.z,h,-1.5);return;}
- child(m.t,p,h,0,y,0);child(m.leg,p,h,-.2,y+1.15,0,s);child(m.leg,p,h,.2,y+1.15,0,-s);
- child(m.arm,p,h,-.56,y+2.05,0,-s,-.08);child(m.arm,p,h,.56,y+2.05,0,p.wave?-2.6:s,p.wave?.3+Math.sin(p.walk*9)*.25:.08);}
+ const bob=Math.abs(Math.sin(p.walk*1.9))*.065*walking,hip=Math.sin(p.walk*1.9)*.045*walking,hy=1.28;
+ child(m.t,p,h,0,y+bob,0,0,hip);child(m.leg,p,h,-.19,y+hy,0,s);child(m.leg,p,h,.19,y+hy,0,-s);
+ child(m.arm,p,h,-.52,y+2.07+bob,0,-s,-.08);child(m.arm,p,h,.52,y+2.07+bob,0,p.wave?-2.6:s,p.wave?.3+Math.sin(p.walk*9)*.25:.08);}
 
 // ---------- animals ----------
 const SPEC={cow:{n:9,body:0xf1ece2,spot:0x2e2622,L:2.6,W:1.3,H:1.3,leg:1.1,neck:.5,v:1.4},goat:{n:12,body:0xd9cdb8,spot:0x7a5a40,L:1.3,W:.6,H:.7,leg:.7,neck:.45,v:2},
@@ -70,9 +75,11 @@ for(const [k,s] of Object.entries(SPEC)){const b=[],leg=[],y=s.leg+s.H/2,hz=s.L/
  s.bm=mesh(b);s.lm=mesh(leg);}
 const animals=[];
 const HERDS=[['cow',660,-95,45],['goat',-190,-60,40],['zebra',540,-260,55],['giraffe',700,-265,50],['elephant',350,-370,30],['dog',-180,-180,45]];
-for(const [k,x,z,r] of HERDS)for(let i=0;i<SPEC[k].n;i++)animals.push({k,x:x+(Math.random()-.5)*r*1.6,z:z+(Math.random()-.5)*r,cx:x,cz:z,r,h:Math.random()*6,t:Math.random()*4,walk:0,go:false,run:0});
-function drawAnimal(q){const s=SPEC[q.k],sw=q.go?Math.sin(q.walk*2)*.45:0;draw(s.bm,q.x,0,q.z,q.h);
- for(const [x,z,d] of [[-1,1,1],[1,1,-1],[-1,-1,-1],[1,-1,1]])child(s.lm,q,q.h,x*s.W*.3,s.leg+.15,z*s.L*.3,sw*d);}
+for(const [k,x,z,r] of HERDS)for(let i=0;i<SPEC[k].n;i++)animals.push({id:animals.length,k,x:x+(Math.random()-.5)*r*1.6,z:z+(Math.random()-.5)*r,cx:x,cz:z,r,h:Math.random()*6,t:Math.random()*4,walk:0,go:false,run:0,graze:Math.random()*6});
+function drawAnimal(q,time){const s=SPEC[q.k],sw=q.go?Math.sin(q.walk*2)*.45:0;
+ const idle=q.go?0:(Math.max(0,Math.sin(time*.4+q.graze))*-.16),sway=q.go?0:Math.sin(time*.6+q.graze)*.04;
+ draw(s.bm,q.x,idle,q.z,q.h+sway);
+ for(const [x,z,d] of [[-1,1,1],[1,1,-1],[-1,-1,-1],[1,-1,1]])child(s.lm,q,q.h,x*s.W*.3,s.leg+.15+idle,z*s.L*.3,sw*d);}
 // ---------- birds, clouds ----------
 const wing=side=>{const a=[],c=rgb(0xf2f2f6),d=rgb(0x3a3a48);tri(a,[0,0,.35],[side*1.3,0,.05],[0,0,-.35],c,0);tri(a,[side*1.3,0,.05],[side*1.9,0,-.45],[side*.6,0,-.22],d,0);return mesh(a);};
 const WL=wing(-1),WR=wing(1),birdBody=(()=>{const a=[];ball(a,0,0,0,.18,.18,.55,0xf2f2f6,7);ball(a,0,.1,.5,.14,.14,.14,0xf2f2f6,6);cyl(a,0,.08,.7,.06,0,.22,0xffb52e,5,2);return mesh(a);})();
