@@ -18,6 +18,21 @@ function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+
 let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
 let weather='clear',weatherT=38;
+// Environmental wind: a slowly shifting prevailing breeze plus layered gusts.
+// Values are world-space metres/second and are shared by vehicles, pedestrians,
+// wildlife, precipitation and ambience.
+const wind={x:1.8,z:-.7,gust:0,target:0,phase:0,speed:2};
+function updateWind(dt,time){
+ wind.phase+=dt;
+ wind.target=2.2+1.15*Math.sin(time*.075)+.65*Math.sin(time*.19+1.7);
+ const gustWave=Math.max(0,Math.sin(time*.43+1.1));
+ wind.gust+=(gustWave-wind.gust)*Math.min(1,dt*(gustWave>wind.gust?1.7:.55));
+ const direction=.16*Math.sin(time*.035)+.07*Math.sin(time*.11);
+ const strength=Math.max(.25,wind.target+wind.gust*3.2+(weather==='rain'?1.1:0));
+ wind.x=Math.cos(direction)*strength;
+ wind.z=Math.sin(direction)*strength-.35;
+ wind.speed=Math.hypot(wind.x,wind.z);
+}
 try{const s=JSON.parse(localStorage.getItem('solharbor2'))||{};cash=s.cash||+localStorage.getItem('solcash')||0;(s.heard||[]).forEach(i=>heard.add(i));(s.done||[]).forEach(i=>done.add(i));}catch(e){}
 const save=()=>{try{localStorage.setItem('solharbor2',JSON.stringify({cash,heard:[...heard],done:[...done]}))}catch(e){}};
 const shop={x:6*P,z:5*P+30};
@@ -45,7 +60,7 @@ const CALL={cow:()=>tone(150,1.1,'sawtooth',.12,95),goat:()=>{for(let i=0;i<4;i+
 function ambience(dt,me){if(!ac)return;const t=ac.currentTime,day=daylight();
  engG.gain.setTargetAtTime(inCar?.09:0,t,.1);engine.frequency.setTargetAtTime(45+(inCar?Math.abs(inCar.v)%13*7+Math.abs(inCar.v)*1.6:0),t,.08);
  const c=cops.length?Math.min(...cops.map(c=>dist(c,me))):1e9;sirG.gain.setTargetAtTime(c<200?.1*(1-c/200):0,t,.1);siren.frequency.setTargetAtTime(Math.floor(t*2.2)%2?950:700,t,.05);
- windG.gain.setTargetAtTime(.04+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0)+(weather==='rain'?.06:0),t,.3);
+ windG.gain.setTargetAtTime(.025+wind.speed*.009+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0)+(weather==='rain'?.07:0),t,.3);
  ambT-=dt;if(ambT<=0){ambT=.6+Math.random()*2.4;const city=me.x>0&&me.x<MAX&&me.z>0&&me.z<MAX;
   if(day>.5){const f=2200+Math.random()*1600;for(let i=0;i<3;i++)tone(f,.08,'sine',city?.02:.05,f*1.3,i*.11);}
   else for(let i=0;i<5;i++)tone(4300,.03,'sine',.03,4300,i*.06);
@@ -106,7 +121,7 @@ $('go').onclick=()=>{$('start').style.display='none';playing=true;startSound();i
 // ---------- update ----------
 function update(dt){
  const turn=(K.left?1:0)-(K.right?1:0),gas=(K.up?1:0)-(K.down?1:0);
- cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
+ cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;updateWind(dt,clockT* Math.PI/12);
  weatherT-=dt;
  if(weatherT<=0){
   weather=weather==='clear'?'rain':'clear';
@@ -116,6 +131,12 @@ function update(dt){
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1),acc=c.type==='sports'?22:heavy?11:17;
   const speed=Math.abs(c.v),forward=c.v>=0;
+  // Crosswind pushes broadside vehicles more than streamlined sports cars.
+  const sideWind=wind.x*Math.cos(c.h)-wind.z*Math.sin(c.h);
+  const windArea=c.type==='bus'?1.8:c.type==='matatu'?1.45:c.type==='suv'||c.type==='pickup'?1.15:.72;
+  const windForce=sideWind*windArea*(.16+speed*.012);
+  c.h+=windForce*dt*.018;
+  c.v-=Math.sign(c.v)*wind.speed*wind.speed*.0007*dt;
   if(gas>0)c.v+=(forward?acc:40)*dt;
   else if(gas<0)c.v-=(forward?36:12)*dt;
   else c.v-=c.v*(.16+speed*.012)*dt;
@@ -131,7 +152,13 @@ function update(dt){
   screechT-=dt;if(K.hand&&Math.abs(c.v)>8&&screechT<=0){screechT=.32;screech();}
   else if(turn&&Math.abs(c.v)>24&&Math.abs(turn)>0&&screechT<=0){screechT=.4;screech();}
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
- }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5);player.x+=Math.sin(player.h)*s*dt;player.z+=Math.cos(player.h)*s*dt;collide(player,.6);player.walk+=Math.abs(s)*dt;player.moving=!!s;}
+ }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5);
+  // Wind gently displaces an exposed pedestrian; movement remains controllable.
+  const shelter=near(player.x,player.z).some(b=>b[2]-b[0]>2);
+  const exposure=shelter?.12:1;
+  player.x+=(Math.sin(player.h)*s+wind.x*.11*exposure)*dt;
+  player.z+=(Math.cos(player.h)*s+wind.z*.11*exposure)*dt;
+  collide(player,.6);player.walk+=Math.abs(s)*dt;player.moving=!!s;}
  if(talking&&(talkT<=0||dist(talking,player)>12)){talking=null;$('talk').hidden=true;}
  for(const c of cars){
   if(c===inCar)continue;
@@ -156,7 +183,8 @@ function update(dt){
   if(q.run>0){q.run-=dt;q.go=true;}else if(q.t<=0){q.t=2+Math.random()*5;q.go=Math.random()<.5;q.h+=Math.random()*2.4-1.2;if(Math.hypot(q.x-q.cx,q.z-q.cz)>q.r)q.h=Math.atan2(q.cx-q.x,q.cz-q.z);}
   if(q.go){const v=s.v*(q.run>0?4:1);q.x+=Math.sin(q.h)*v*dt;q.z+=Math.cos(q.h)*v*dt;q.walk+=v*dt;collide(q,s.W*.6);}
   if(inCar){const gap=inCar.r+s.L*.3,d=dist(q,inCar)||1;if(d<gap){inCar.x=q.x+(inCar.x-q.x)/d*gap;inCar.z=q.z+(inCar.z-q.z)/d*gap;inCar.v*=.6;}}}
- for(const b of birds)b.a+=dt*11/b.r;
+ // Wind alters flock travel speed and gives airborne wildlife a gentle drift.
+ for(const b of birds){b.a+=dt*(11+wind.speed*.22)/b.r;b.x+=wind.x*dt*.12;b.z+=wind.z*dt*.12;}
  // police
  while(cops.length<Math.min(wanted,4)){let i=0;const opts=nodes.map((n,i)=>i).filter(i=>{const d=dist(nodes[i],me);return d>70&&d<180;});i=opts.length?opts[ri(opts.length)]:nearest(me);
   cops.push(Object.assign(car(nodes[i].x,nodes[i].z,0,'sedan',0x1b2a6b),{n:i}));}
