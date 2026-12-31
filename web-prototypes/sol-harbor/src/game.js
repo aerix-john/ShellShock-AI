@@ -316,7 +316,7 @@ function render(time,dt){
  draw(WATER_MESH,0,0,0);
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
- if(weather!=='clear')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
+ if(weather!=='clear')draw(rainMesh,me.x,0,me.z,Math.atan2(wind.x,wind.z)*.16+Math.sin(time*.32)*.035);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
  // Small lake boats rise and fall with the same computed water surface.
  for(const b of floatBoats)if(see(b,260)){
