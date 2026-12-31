@@ -2,11 +2,25 @@
 const $=id=>document.getElementById(id), cv=$('view');
 const gl=cv.getContext('webgl',{antialias:true});
 if(!gl){$('start').textContent='This game needs WebGL, which this browser has turned off.';throw new Error('no webgl');}
-const VS=`attribute vec3 p,n,c;attribute float m;uniform mat4 vp;uniform vec3 off,scl;uniform float yaw;uniform vec2 rot;
+const VS=`attribute vec3 p,n,c;attribute float m;uniform mat4 vp;uniform vec3 off,scl,wind;uniform float yaw,windTime;uniform vec2 rot;
 varying vec3 vc,wp,nm;varying float mt;
 vec3 turn(vec3 q){float s=sin(rot.x),k=cos(rot.x);q=vec3(q.x,q.y*k-q.z*s,q.y*s+q.z*k);s=sin(rot.y);k=cos(rot.y);q=vec3(q.x*k-q.y*s,q.x*s+q.y*k,q.z);
 s=sin(yaw);k=cos(yaw);return vec3(q.x*k+q.z*s,q.y,-q.x*s+q.z*k);}
-void main(){wp=turn(p*scl)+off;nm=turn(n);vc=c;mt=m;gl_Position=vp*vec4(wp,1.);}`;
+void main(){
+ vec3 local=p*scl;
+ // Materials 6 and 7 are foliage and trunks in the static vegetation chunks.
+ if(m>5.5&&m<7.5){
+  float h=clamp(local.y/9.,0.,1.);
+  float phase=windTime*1.45+local.x*.035+local.z*.029;
+  float gust=sin(phase)*.65+sin(phase*.47+1.2)*.35;
+  float strength=clamp(length(wind.xz)*.075,0.,.55);
+  float factor=m<6.5?1.0:.34;
+  float bend=h*h*gust*strength*factor;
+  local.x+=wind.x*bend*.18;
+  local.z+=wind.z*bend*.18;
+ }
+ wp=turn(local)+off;nm=turn(n);vc=c;mt=m;gl_Position=vp*vec4(wp,1.);
+}`;
 const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -38,7 +52,7 @@ const prog=gl.createProgram();
 for(const [t,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(prog,s);}
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
 const A=['p','n','c','m'].map(a=>gl.getAttribLocation(prog,a));
-const U={};for(const u of ['vp','off','scl','yaw','rot','eye','sun','sky','day','lightning','wetness'])U[u]=gl.getUniformLocation(prog,u);
+const U={};for(const u of ['vp','off','scl','yaw','rot','eye','sun','sky','day','lightning','wetness','wind','windTime'])U[u]=gl.getUniformLocation(prog,u);
 A.forEach(l=>gl.enableVertexAttribArray(l));
 const rgb=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 
