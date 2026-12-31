@@ -1,0 +1,45 @@
+<title>Sol Harbor</title>
+<meta name="claude:search" content="A 3D open-world game played in the browser, with a skyscraper city, countryside, a lake, a beach, animals, birds and sound. Walk or drive, hear each resident's story, run errands and deliveries, and escape police chases. An original low-poly take on sandbox driving games.">
+<style>
+/* layout: full-screen 3D view, HUD in corners, story box low centre, touch pad at the bottom */
+:root{--ink:#14142a;--paper:#fff4e6;--pink:#ff4f8b;--sun:#ffc43d;--mint:#4be3b0;color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--paper);font:14px/1.45 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;text-shadow:0 1px 4px #000,0 0 8px #000a;pointer-events:none;font-weight:700}
+#stats{top:calc(10px + env(safe-area-inset-top,0px));right:16px;text-align:right;font-variant-numeric:tabular-nums}
+#cash{font-size:26px;color:var(--mint)}#stars{font-size:22px;color:var(--sun);letter-spacing:3px}
+#map{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:16px;width:136px;height:136px;border-radius:50%;border:3px solid var(--paper);background:var(--ink)}
+#map.big{width:min(86vw,76vh);height:min(86vw,76vh);border-radius:8px;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3}
+#goal{top:calc(156px + env(safe-area-inset-top,0px));left:16px;max-width:240px}
+#msg{left:0;right:0;top:30%;text-align:center;font-size:26px;font-weight:900;color:var(--sun);opacity:0;transition:opacity .3s;padding:0 16px}
+#talk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 32px));box-sizing:border-box;background:#14142ae8;border:2px solid var(--sun);border-radius:8px;padding:10px 14px;z-index:2}
+#who{font-weight:800;color:var(--sun)}
+#hint{left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom,0px));text-align:center}
+.pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:8px;flex-wrap:wrap}
+#padL{left:16px}#padR{right:16px;justify-content:flex-end;max-width:196px}
+.pad button,.tool{border:2px solid var(--paper);background:#14142ab0;color:var(--paper);font:800 13px system-ui;touch-action:none}
+.pad button{width:60px;height:60px;border-radius:50%}
+.touch .pad{display:flex}
+#tools{position:fixed;right:16px;top:calc(108px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;z-index:4}
+.tool{border-radius:6px;padding:5px 10px;cursor:pointer}
+#start{position:fixed;inset:0;display:flex;background:#14142acc;padding:16px;overflow:auto;z-index:5}
+#start div{max-width:400px;text-align:center;margin:auto}
+h1{font:900 italic 54px/1 system-ui,sans-serif;margin:0 0 8px;color:var(--pink);text-shadow:4px 4px 0 var(--sun)}
+#go{margin-top:8px;background:var(--pink);color:var(--ink);border:0;border-radius:6px;font:900 20px system-ui;padding:12px 40px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun)}
+</style>
+<canvas id="view"></canvas>
+<canvas id="map" width="600" height="600" aria-label="Map"></canvas>
+<div class="hud" id="stats"><div id="cash">$0</div><div id="stars"></div><div id="speed"></div><div id="clock"></div></div>
+<div id="tools"><button class="tool" id="bMap">Map (M)</button><button class="tool" id="bSound">Sound on</button></div>
+<div class="hud" id="goal"></div><div class="hud" id="msg"></div><div class="hud" id="hint"></div>
+<div id="talk" hidden><div id="who"></div><div id="said"></div></div>
+<div class="pad" id="padL"><button data-k="left" aria-label="Turn left">◀</button><button data-k="right" aria-label="Turn right">▶</button></div>
+<div class="pad" id="padR"><button data-k="talk">TALK</button><button data-k="horn">HORN</button><button data-k="use">CAR</button><button data-k="down">BRAKE</button><button data-k="up">GO</button></div>
+<div id="start"><div>
+<h1>Sol Harbor</h1>
+<p>One city, one countryside, sixty people with something to tell you.</p>
+<p><b>WASD / arrows</b> move and steer<br><b>E</b> car in or out · <b>T</b> talk to someone<br><b>Space</b> handbrake · <b>Shift</b> sprint or boost<br><b>H</b> horn · <b>M</b> big map · drag to look</p>
+<p><span style="color:var(--sun)">Yellow</span> beacons are delivery jobs. <span style="color:var(--pink)">Pink</span> is a favour someone asked. <span style="color:var(--mint)">Green</span> is the paint shop that clears your stars.</p>
+<button id="go">Play</button>
+</div></div>
