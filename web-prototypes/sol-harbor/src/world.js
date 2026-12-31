@@ -33,7 +33,7 @@ box(land,610,-1.15,-170,370,2,290,0xc2a55c);       // savanna
 box(land,240,-1.1,550,1800,2,100,0xf2d79b);        // beach
 box(land,240,-1.6,1100,2400,2,1000,0x1f86ad);      // sea
 box(land,240,-.1,240,MAX+16,.2,MAX+16,0x8d8a96);   // city ground
-const LAKE=[-250,70,-90,200];
+const LAKE=[-250,70,-90,200],WATER_BASE=.24;
 box(land,-170,-.06,135,176,.2,146,0xd9c28a);box(land,-170,0,135,160,.2,130,0x2a93c4);
 // The lake surface is a small deforming triangle grid. Its height field combines
 // wind-aligned swells, crossing ripples and extra rain impacts.
@@ -44,7 +44,7 @@ function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
  const cross=x*.11-z*.14+time*.68;
  const amp=.03+Math.min(8,speed)*.0035;
  const rainRipple=rain?Math.sin(x*.31+time*2.2)*Math.sin(z*.29-time*1.7)*.014:0;
- return .145+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
+ return WATER_BASE+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
 }
 function lakeWaterGeometry(time,wx,wz,rain){
  const a=[],cols=24,rows=20,x0=LAKE[0],x1=LAKE[2],z0=LAKE[1],z1=LAKE[3],col=0x247e9b;
