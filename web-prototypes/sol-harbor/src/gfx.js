@@ -12,13 +12,18 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vc,wp,nm;varying float mt;uniform vec3 eye,sun,sky;uniform float day,lightning;
+varying vec3 vc,wp,nm;varying float mt;uniform vec3 eye,sun,sky;uniform float day,lightning,wetness;
 void main(){vec3 N=normalize(nm);float d=max(dot(N,sun),0.);
 vec3 light=vec3(.22,.25,.38)+day*(vec3(.30,.30,.30)+.12*N.y+d*vec3(.55,.48,.36))+vec3(lightning*.72);vec3 col=vc*light;float night=1.-day;
 if(mt>.5&&mt<1.5&&abs(N.y)<.5){float u=abs(N.x)>.5?wp.z:wp.x;vec2 g=vec2(u/2.4,wp.y/3.2),f=fract(g),id=floor(g);
  if(f.x>.1&&f.x<.9&&f.y>.22&&f.y<.86){float h=fract(sin(dot(id,vec2(12.99,78.23))+vc.r*31.)*4375.85);
   vec3 glass=mix(vec3(.10,.14,.24),sky,.25+.35*f.y)*(.5+.5*day);col=mix(glass,vec3(1.,.85,.5),step(.55,h)*smoothstep(.2,.8,night));}}
 if(mt>1.5&&mt<2.5)col=mix(col,vc*1.5,smoothstep(.15,.65,night));
+if(mt>4.5&&mt<5.5&&N.y>.5){
+ vec3 V=normalize(eye-wp),H=normalize(V+sun);
+ float spec=pow(max(dot(N,H),0.),24.);
+ col=mix(col,col*.48,clamp(wetness,0.,1.))+vec3(.34,.42,.5)*spec*wetness;
+}
 if(mt>3.5){
  vec3 V=normalize(eye-wp),H=normalize(V+sun);
  float fresnel=pow(1.-max(dot(N,V),0.),3.);
@@ -33,7 +38,7 @@ const prog=gl.createProgram();
 for(const [t,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));gl.attachShader(prog,s);}
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
 const A=['p','n','c','m'].map(a=>gl.getAttribLocation(prog,a));
-const U={};for(const u of ['vp','off','scl','yaw','rot','eye','sun','sky','day','lightning'])U[u]=gl.getUniformLocation(prog,u);
+const U={};for(const u of ['vp','off','scl','yaw','rot','eye','sun','sky','day','lightning','wetness'])U[u]=gl.getUniformLocation(prog,u);
 A.forEach(l=>gl.enableVertexAttribArray(l));
 const rgb=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 
