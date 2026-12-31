@@ -70,10 +70,10 @@ for(let z=-500;z<400;z+=160){cyl(land,-640,45,z,120,0,95,0x557a58,7);cyl(land,11
 // roads
 for(const s of SEG){const h=s[1]===s[3],len=h?s[2]-s[0]:s[3]-s[1],n=Math.ceil(len/30);
  for(let i=0;i<n;i++){const t=(i+.5)*len/n,x=h?s[0]+t:s[0],z=h?s[1]:s[1]+t,a=chunk(x,z),l=len/n+.1;
-  box(a,x,.01+(h?0:.012),z,h?l:14,.12,h?14:l,0x383a46);
+  box(a,x,.01+(h?0:.012),z,h?l:14,.12,h?14:l,0x383a46,5);
   for(const e of [-6.3,6.3])box(a,h?x:x+e,.08,h?z+e:z,h?l:.25,.04,h?.25:l,0xdcdcd2);}
  for(let t=3;t<len;t+=7){const x=h?s[0]+t:s[0],z=h?s[1]:s[1]+t;if(nodes.some(q=>Math.abs(q.x-x)<10&&Math.abs(q.z-z)<10))continue;box(chunk(x,z),x,.09,z,h?3:.35,.04,h?.35:3,0xffcf4a);}}
-for(const q of nodes){const a=chunk(q.x,q.z);box(a,q.x,.1,q.z,13.9,.03,13.9,0x383a46);
+for(const q of nodes){const a=chunk(q.x,q.z);box(a,q.x,.1,q.z,13.9,.03,13.9,0x383a46,5);
  if(q.x>=0&&q.x<=MAX&&q.z>=0&&q.z<=MAX)for(const o of q.to){const dx=Math.sign(nodes[o].x-q.x),dz=Math.sign(nodes[o].z-q.z);for(let k=-5;k<=5;k+=2)box(a,q.x+dx*9+(dz?k:0),.11,q.z+dz*9+(dx?k:0),dx?2.6:1,.03,dz?2.6:1,0xe8e8e0);}}
 
 // props
