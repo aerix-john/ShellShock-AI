@@ -1,5 +1,5 @@
 // ---------- actors in play ----------
-const player={x:2*P+9,z:8*P-9,h:Math.PI/2,y:0,vy:0,grounded:true,landImpact:0,walk:0,moving:false,m:manMeshes(0xff4f8b,0x2b2745,SKIN[0],HAIR[0],0)};
+const player={x:2*P+9,z:8*P-9,h:Math.PI/2,y:0,vy:0,vx:0,vz:0,grounded:true,landImpact:0,walk:0,moving:false,m:manMeshes(0xff4f8b,0x2b2745,SKIN[0],HAIR[0],0)};
 const cars=[car(2*P+14,8*P-4,Math.PI/2,'sports',0xff4f8b),car(2*P+26,8*P-4,Math.PI/2,'suv',0x2fbf71),car(-176,-176,Math.PI/2,'pickup',0xd63a3a),car(640,-153,-Math.PI/2,'pickup',0x2ec4ff),car(128,8*P+12,Math.PI/2,'matatu',0x8d5bff)];
 for(let k=0;k<75;k++)cars.push(trafficCar());
 // where each story-teller lives: [index range -> rectangle they pace around]
@@ -141,7 +141,7 @@ function update(dt){
  const turn=(K.left?1:0)-(K.right?1:0),gas=(K.up?1:0)-(K.down?1:0);
  cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
  // Space jumps on foot and remains the handbrake while driving.
- if(inCar)jumpHeld=!!K.hand;
+ if(inCar){jumpHeld=!!K.hand;player.y=0;player.vy=0;player.grounded=true;player.vx=0;player.vz=0;}
  else{
   if(!K.hand)jumpHeld=false;
   if(K.hand&&!jumpHeld&&player.grounded){player.vy=7.1;player.grounded=false;jumpHeld=true;tone(240,.08,'triangle',.035,320);}
@@ -184,13 +184,27 @@ function update(dt){
   screechT-=dt;if(K.hand&&Math.abs(c.v)>8&&screechT<=0){screechT=.32;screech();}
   else if(turn&&Math.abs(c.v)>24&&Math.abs(turn)>0&&screechT<=0){screechT=.4;screech();}
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
- }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5)*(player.grounded?1:.58);
-  // Wind gently displaces an exposed pedestrian; movement remains controllable.
+ }else{
+  player.h+=turn*dt*3;
+  const speed=gas*(K.boost?15:7.5)*(player.grounded?1:.58);
+  const desiredX=Math.sin(player.h)*speed,desiredZ=Math.cos(player.h)*speed;
+  const accel=gas?(player.grounded?24:7):(player.grounded?30:2);
+  let dx=desiredX-player.vx,dz=desiredZ-player.vz,dl=Math.hypot(dx,dz),step=accel*dt;
+  if(dl>step&&dl>0){dx=dx/dl*step;dz=dz/dl*step;}
+  player.vx+=dx;player.vz+=dz;
+  // Wind gently displaces an exposed pedestrian; buildings provide shelter.
   const shelter=near(player.x,player.z).some(b=>b[2]-b[0]>2);
-  const exposure=shelter ? .12 : 1;
-  player.x+=(Math.sin(player.h)*s+wind.x*.11*exposure)*dt;
-  player.z+=(Math.cos(player.h)*s+wind.z*.11*exposure)*dt;
-  collide(player,.6);player.walk+=Math.abs(s)*dt;player.moving=!!s;}
+  const exposure=shelter ? .12 : 1,ox=player.x,oz=player.z;
+  player.x+=(player.vx+wind.x*.11*exposure)*dt;
+  player.z+=(player.vz+wind.z*.11*exposure)*dt;
+  if(collide(player,.6)){
+   const nx=player.x-ox,nz=player.z-oz,n=Math.hypot(nx,nz);
+   if(n>1e-5){const ux=nx/n,uz=nz/n,vn=player.vx*ux+player.vz*uz;
+    if(vn<0){player.vx-=vn*ux;player.vz-=vn*uz;}}
+  }
+  const actualSpeed=Math.hypot(player.vx,player.vz);
+  player.walk+=actualSpeed*dt;player.moving=actualSpeed>.25;
+ }
  if(talking&&(talkT<=0||dist(talking,player)>12)){talking=null;$('talk').hidden=true;}
  for(const c of cars){
   if(c===inCar)continue;
@@ -257,7 +271,7 @@ function render(time,dt){
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  const day=daylight(),dusk=Math.max(0,1-Math.abs(day-.45)*2.2),sky=mix(mix([.05,.07,.18],[.55,.78,.95],day),[.98,.58,.45],dusk*.85);
  gl.viewport(0,0,w,h);gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
- const me=inCar||player,yaw=me.h+camOff,back=inCar?12+inCar.r*1.5+Math.abs(inCar.v)*.12:8.5,up=inCar?4.5+inCar.r:4.6;
+ const me=inCar||player,yaw=me.h+camOff,back=inCar?12+inCar.r*1.5+Math.abs(inCar.v)*.12:8.5,up=inCar?4.5+inCar.r:4.6-player.landImpact*.35;
  let want=[me.x-Math.sin(yaw)*back,up,me.z-Math.cos(yaw)*back];
  for(let k=1;k<=12;k++){const x=me.x+(want[0]-me.x)*k/12,z=me.z+(want[2]-me.z)*k/12;if(near(x,z).some(s=>s[2]-s[0]>2&&s!==undefined&&x>s[0]-.5&&x<s[2]+.5&&z>s[1]-.5&&z<s[3]+.5&&!(s[0]===LAKE[0]&&s[1]===LAKE[1]))){const f=(k-1)/12;want=[me.x+(want[0]-me.x)*f,up+(12-k)*.7,me.z+(want[2]-me.z)*f];break;}}
  if(!eye||Math.hypot(eye[0]-want[0],eye[2]-want[2])>80)eye=want.slice();eye=mix(eye,want,Math.min(1,dt*8));
