@@ -35,7 +35,32 @@ box(land,240,-1.6,1100,2400,2,1000,0x1f86ad);      // sea
 box(land,240,-.1,240,MAX+16,.2,MAX+16,0x8d8a96);   // city ground
 const LAKE=[-250,70,-90,200];
 box(land,-170,-.06,135,176,.2,146,0xd9c28a);box(land,-170,0,135,160,.2,130,0x2a93c4);
-solid(...LAKE);
+// The lake surface is a small deforming triangle grid. Its height field combines
+// wind-aligned swells, crossing ripples and extra rain impacts.
+const isWater=(x,z)=>x>LAKE[0]+.5&&x<LAKE[2]-.5&&z>LAKE[1]+.5&&z<LAKE[3]-.5;
+function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
+ const speed=Math.hypot(wx,wz),dx=speed>.01?wx/speed:.8,dz=speed>.01?wz/speed:-.6;
+ const swell=(x*dx+z*dz)*.105-time*(.95+speed*.07);
+ const cross=x*.11-z*.14+time*.68;
+ const amp=.03+Math.min(8,speed)*.0035;
+ const rainRipple=rain?Math.sin(x*.31+time*2.2)*Math.sin(z*.29-time*1.7)*.014:0;
+ return .145+Math.sin(swell)*amp+Math.sin(cross)*.022+rainRipple;
+}
+function lakeWaterGeometry(time,wx,wz,rain){
+ const a=[],cols=24,rows=20,x0=LAKE[0],x1=LAKE[2],z0=LAKE[1],z1=LAKE[3],col=0x247e9b;
+ for(let ix=0;ix<cols;ix++)for(let iz=0;iz<rows;iz++){
+  const xa=x0+(x1-x0)*ix/cols,xb=x0+(x1-x0)*(ix+1)/cols;
+  const za=z0+(z1-z0)*iz/rows,zb=z0+(z1-z0)*(iz+1)/rows;
+  const p=[xa,waterHeightAt(xa,za,time,wx,wz,rain),za];
+  const q=[xa,waterHeightAt(xa,zb,time,wx,wz,rain),zb];
+  const r=[xb,waterHeightAt(xb,zb,time,wx,wz,rain),zb];
+  const t=[xb,waterHeightAt(xb,za,time,wx,wz,rain),za];
+  tri(a,p,q,r,col,0);tri(a,p,r,t,col,0);
+ }
+ return a;
+}
+const WATER_MESH=dynamicMesh(lakeWaterGeometry(0,1.8,-.7,false));
+function updateLakeWater(time,wx,wz,rain){updateDynamicMesh(WATER_MESH,lakeWaterGeometry(time,wx,wz,rain));}
 // far mountains ringing the north and sides
 for(let x=-800;x<1300;x+=170){const h=90+rnd()*90;cyl(land,x,h/2-2,-640-rnd()*120,150,0,h,0x5d7490,7);}
 cyl(land,330,150,-800,330,40,300,0x55688a,9);cyl(land,330,318,-800,41,0,38,0xf4f6ff,9);
