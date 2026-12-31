@@ -108,10 +108,16 @@ function update(dt){
  cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1),acc=c.type==='sports'?22:heavy?11:17;
-  if(gas>0)c.v+=(c.v<0?40:acc)*dt;else if(gas<0)c.v-=(c.v>0?36:12)*dt;else c.v-=c.v*.6*dt;
-  if(K.hand)c.v-=c.v*2.2*dt;
+  const speed=Math.abs(c.v),forward=c.v>=0;
+  if(gas>0)c.v+=(forward?acc:40)*dt;
+  else if(gas<0)c.v-=(forward?36:12)*dt;
+  else c.v-=c.v*(.16+speed*.012)*dt;
+  if(K.hand)c.v-=c.v*2.8*dt;
   c.v=Math.max(-12,Math.min(top,c.v));
-  c.h+=turn*dt*(K.hand?3.1:2.1)*(heavy?.75:1)*Math.max(-1,Math.min(1,c.v/10));
+  const speedFactor=Math.min(1,speed/7);
+  const steeringRate=(K.hand?2.75:1.9)*(heavy?.72:1)*(.28+.72*speedFactor);
+  const reverseSign=c.v<-.5?-1:1;
+  c.h+=turn*dt*steeringRate*reverseSign;
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
   if(collide(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);shakeT=.35;shakeMag=Math.min(1,Math.abs(c.v)/38);}c.v*=Math.pow(.05,dt);}
   lean(c,dt);
