@@ -141,18 +141,25 @@ function update(dt){
  const turn=(K.left?1:0)-(K.right?1:0),gas=(K.up?1:0)-(K.down?1:0);
  cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
  // Space jumps on foot and remains the handbrake while driving.
- if(inCar){jumpHeld=!!K.hand;player.y=0;player.vy=0;player.grounded=true;player.vx=0;player.vz=0;}
+ if(inCar){jumpHeld=!!K.hand;player.y=0;player.vy=0;player.grounded=true;player.vx=0;player.vz=0;player.swimming=false;}
  else{
+  player.swimming=isWater(player.x,player.z);
   if(!K.hand)jumpHeld=false;
-  if(K.hand&&!jumpHeld&&player.grounded){player.vy=7.1;player.grounded=false;jumpHeld=true;tone(240,.08,'triangle',.035,320);}
+  if(K.hand&&!jumpHeld&&player.grounded&&!player.swimming){player.vy=7.1;player.grounded=false;jumpHeld=true;tone(240,.08,'triangle',.035,320);}
  }
- // Semi-implicit gravity integration with a stable ground constraint.
- if(!player.grounded){
+ // Gravity acts in air; water buoyancy and damping pull the character toward
+ // the animated surface instead of treating the lake as ordinary ground.
+ if(player.swimming&&!inCar){
+  const surface=waterHeightAt(player.x,player.z,wind.phase,wind.x,wind.z,weather==='rain');
+  player.vy+=(surface-player.y)*14*dt-player.vy*4.6*dt;
+  player.vy=Math.max(-3,Math.min(3,player.vy));player.y=Math.max(0,player.y+player.vy*dt);
+  player.grounded=false;
+ }else if(!player.grounded){
   player.vy=Math.max(-38,player.vy-18*dt);player.y+=player.vy*dt;
   if(player.y<=0){const impact=-player.vy;player.y=0;player.vy=0;player.grounded=true;player.landImpact=Math.min(1,impact/13);
    if(impact>10){shakeT=Math.max(shakeT,.12);shakeMag=Math.max(shakeMag,.12);}
   }
- }else player.y=0;
+ }else{player.y=0;player.vy=0;}
  player.landImpact=Math.max(0,player.landImpact-dt*2.8);updateWind(dt,clockT* Math.PI/12);
  weatherT-=dt;
  if(weatherT<=0){
@@ -161,7 +168,9 @@ function update(dt){
   say(weather==='rain'?'A tropical rain shower is moving in.':'The rain is clearing over Sol Harbor.');
  }
  let me=player;
- if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1),acc=c.type==='sports'?22:heavy?11:17;
+ if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',wet=isWater(c.x,c.z),top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*(wet ? .28 : 1),acc=(c.type==='sports'?22:heavy?11:17)*(wet ? .24 : 1);
+  const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather==='rain'):0;
+  c.waterY+=(surface-c.waterY)*Math.min(1,dt*(wet?4:2.2));
   const speed=Math.abs(c.v),forward=c.v>=0;
   // Crosswind pushes broadside vehicles more than streamlined sports cars.
   const sideWind=wind.x*Math.cos(c.h)-wind.z*Math.sin(c.h);
@@ -173,7 +182,8 @@ function update(dt){
   else if(gas<0)c.v-=(forward?36:12)*dt;
   else c.v-=c.v*(.16+speed*.012)*dt;
   if(K.hand)c.v-=c.v*2.8*dt;
-  c.v=Math.max(-12,Math.min(top,c.v));
+  if(wet)c.v*=Math.exp(-1.45*dt);
+  c.v=Math.max(-Math.min(12,top),Math.min(top,c.v));
   const speedFactor=Math.min(1,speed/7);
   const steeringRate=(K.hand?2.75:1.9)*(heavy?.72:1)*(.28+.72*speedFactor);
   const reverseSign=c.v<-.5?-1:1;
@@ -186,17 +196,17 @@ function update(dt){
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
  }else{
   player.h+=turn*dt*3;
-  const speed=gas*(K.boost?15:7.5)*(player.grounded?1:.58);
+  const speed=gas*(player.swimming?4.5:(K.boost?15:7.5)*(player.grounded?1:.58));
   const desiredX=Math.sin(player.h)*speed,desiredZ=Math.cos(player.h)*speed;
-  const accel=gas?(player.grounded?24:7):(player.grounded?30:2);
+  const accel=gas?(player.swimming?7:(player.grounded?24:7)):(player.swimming?4.2:(player.grounded?30:2));
   let dx=desiredX-player.vx,dz=desiredZ-player.vz,dl=Math.hypot(dx,dz),step=accel*dt;
   if(dl>step&&dl>0){dx=dx/dl*step;dz=dz/dl*step;}
   player.vx+=dx;player.vz+=dz;
   // Wind gently displaces an exposed pedestrian; buildings provide shelter.
   const shelter=near(player.x,player.z).some(b=>b[2]-b[0]>2);
   const exposure=shelter ? .12 : 1,ox=player.x,oz=player.z;
-  player.x+=(player.vx+wind.x*.11*exposure)*dt;
-  player.z+=(player.vz+wind.z*.11*exposure)*dt;
+  player.x+=(player.vx+wind.x*(player.swimming ? .2 : .11*exposure))*dt;
+  player.z+=(player.vz+wind.z*(player.swimming ? .2 : .11*exposure))*dt;
   if(collide(player,.6)){
    const nx=player.x-ox,nz=player.z-oz,n=Math.hypot(nx,nz);
    if(n>1e-5){const ux=nx/n,uz=nz/n,vn=player.vx*ux+player.vz*uz;
@@ -288,6 +298,8 @@ function render(time,dt){
  gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);
  draw(sun[1]>-.1?SUN:MOON,shakeEye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,shakeEye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
  draw(landMesh,0,0,0);
+ updateLakeWater(wind.phase,wind.x,wind.z,weather==='rain');
+ draw(WATER_MESH,0,0,0);
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
  if(weather==='rain')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
@@ -299,9 +311,9 @@ function render(time,dt){
  if(!inCar)shadow(player.x,player.z,.55,1/(1+player.y*.28));
  for(const q of animals)if(see(q,300))shadow(q.x,q.z,SPEC[q.k].L*.4);
  gl.disable(gl.POLYGON_OFFSET_FILL);
- for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,c.susp,c.z,c.h,c.pitch,c.roll);
+ for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,c.susp+c.waterY,c.z,c.h,c.pitch,c.roll);
  const flash=Math.floor(time*6)%2;
- for(const c of cops){draw(carMesh('sedan',c.col),c.x,c.susp,c.z,c.h,c.pitch,c.roll);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4,0,0,1,c.susp);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4,0,0,1,c.susp);}
+ for(const c of cops){draw(carMesh('sedan',c.col),c.x,c.susp+c.waterY,c.z,c.h,c.pitch,c.roll);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4,0,0,1,c.susp);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4,0,0,1,c.susp);}
  for(const p of people)if(see(p,170))drawMan(p);
  if(!inCar)drawMan(player,player.y);
  for(const q of animals)if(see(q,300))drawAnimal(q,time);
