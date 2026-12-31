@@ -1,5 +1,5 @@
 // ---------- actors in play ----------
-const player={x:2*P+9,z:8*P-9,h:Math.PI/2,walk:0,moving:false,m:manMeshes(0xff4f8b,0x2b2745,SKIN[0],HAIR[0],0)};
+const player={x:2*P+9,z:8*P-9,h:Math.PI/2,y:0,vy:0,grounded:true,landImpact:0,walk:0,moving:false,m:manMeshes(0xff4f8b,0x2b2745,SKIN[0],HAIR[0],0)};
 const cars=[car(2*P+14,8*P-4,Math.PI/2,'sports',0xff4f8b),car(2*P+26,8*P-4,Math.PI/2,'suv',0x2fbf71),car(-176,-176,Math.PI/2,'pickup',0xd63a3a),car(640,-153,-Math.PI/2,'pickup',0x2ec4ff),car(128,8*P+12,Math.PI/2,'matatu',0x8d5bff)];
 for(let k=0;k<75;k++)cars.push(trafficCar());
 // where each story-teller lives: [index range -> rectangle they pace around]
@@ -17,6 +17,7 @@ function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+
 
 let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
+let jumpHeld=false;
 let weather='clear',weatherT=38;
 // Environmental wind: a slowly shifting prevailing breeze plus layered gusts.
 // Values are world-space metres/second and are shared by vehicles, pedestrians,
@@ -76,6 +77,23 @@ function collide(o,r){let hit=false;
   if(l>=r)continue;hit=true;
   if(l>0){o.x=nx+dx/l*r;o.z=nz+dz/l*r;}else{const e=[o.x-a,c-o.x,o.z-b,d-o.z],m=e.indexOf(Math.min(...e));if(m===0)o.x=a-r;else if(m===1)o.x=c+r;else if(m===2)o.z=b-r;else o.z=d+r;}}
  const x=Math.max(B.x0,Math.min(B.x1,o.x)),z=Math.max(B.z0,Math.min(B.z1,o.z));if(x!==o.x||z!==o.z)hit=true;o.x=x;o.z=z;return hit;}
+// Momentum response for vehicle/building impacts. The positional correction from
+// collide() points away from the contact, so it provides a stable surface normal.
+function collideVehicle(o,r){
+ const ox=o.x,oz=o.z,vx=Math.sin(o.h)*o.v,vz=Math.cos(o.h)*o.v;
+ if(!collide(o,r))return false;
+ const nx=o.x-ox,nz=o.z-oz,n=Math.hypot(nx,nz);
+ if(n>1e-5){
+  const ux=nx/n,uz=nz/n,vn=vx*ux+vz*uz;
+  if(vn<0){
+   const tx=vx-vn*ux,tz=vz-vn*uz,rx=tx*.72-vn*.12*ux,rz=tz*.72-vn*.12*uz;
+   const speed=Math.hypot(rx,rz);o.v=speed;
+   if(speed>.15)o.h=Math.atan2(rx,rz);
+   o.suspV-=Math.min(8,Math.abs(vn)*.16);
+  }
+ }else o.v*=.22;
+ return true;
+}
 const clear=(a,b)=>{const n=Math.ceil(dist(a,b)/3);for(let k=1;k<n;k++)if(blocked(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n,1))return false;return true;};
 function heat(n){if(cool>0)return;cool=1.5;wanted=Math.min(5,wanted+n);calm=0;say('Wanted level '+wanted);}
 const nearest=o=>{let b=0,bd=1e9;nodes.forEach((n,i)=>{const d=dist(n,o);if(d<bd){bd=d;b=i;}});return b;};
@@ -121,7 +139,21 @@ $('go').onclick=()=>{$('start').style.display='none';playing=true;startSound();i
 // ---------- update ----------
 function update(dt){
  const turn=(K.left?1:0)-(K.right?1:0),gas=(K.up?1:0)-(K.down?1:0);
- cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;updateWind(dt,clockT* Math.PI/12);
+ cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
+ // Space jumps on foot and remains the handbrake while driving.
+ if(inCar)jumpHeld=!!K.hand;
+ else{
+  if(!K.hand)jumpHeld=false;
+  if(K.hand&&!jumpHeld&&player.grounded){player.vy=7.1;player.grounded=false;jumpHeld=true;tone(240,.08,'triangle',.035,320);}
+ }
+ // Semi-implicit gravity integration with a stable ground constraint.
+ if(!player.grounded){
+  player.vy=Math.max(-38,player.vy-18*dt);player.y+=player.vy*dt;
+  if(player.y<=0){const impact=-player.vy;player.y=0;player.vy=0;player.grounded=true;player.landImpact=Math.min(1,impact/13);
+   if(impact>10){shakeT=Math.max(shakeT,.12);shakeMag=Math.max(shakeMag,.12);}
+  }
+ }else player.y=0;
+ player.landImpact=Math.max(0,player.landImpact-dt*2.8);updateWind(dt,clockT* Math.PI/12);
  weatherT-=dt;
  if(weatherT<=0){
   weather=weather==='clear'?'rain':'clear';
@@ -147,12 +179,12 @@ function update(dt){
   const reverseSign=c.v<-.5?-1:1;
   c.h+=turn*dt*steeringRate*reverseSign;
   c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;
-  if(collide(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);shakeT=.35;shakeMag=Math.min(1,Math.abs(c.v)/38);}c.v*=Math.pow(.05,dt);}
+  if(collideVehicle(c,c.r)){if(Math.abs(c.v)>18){say('Crunch!');tone(90,.3,'sawtooth',.2,40);shakeT=.35;shakeMag=Math.min(1,Math.abs(c.v)/38);}}
   lean(c,dt);
   screechT-=dt;if(K.hand&&Math.abs(c.v)>8&&screechT<=0){screechT=.32;screech();}
   else if(turn&&Math.abs(c.v)>24&&Math.abs(turn)>0&&screechT<=0){screechT=.4;screech();}
   player.x=c.x;player.z=c.z;player.h=c.h;player.moving=false;
- }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5);
+ }else{player.h+=turn*dt*3;const s=gas*(K.boost?15:7.5)*(player.grounded?1:.58);
   // Wind gently displaces an exposed pedestrian; movement remains controllable.
   const shelter=near(player.x,player.z).some(b=>b[2]-b[0]>2);
   const exposure=shelter ? .12 : 1;
@@ -167,7 +199,7 @@ function update(dt){
    c.v=(ahead>0&&ahead<c.r+8&&side<3)?0:c.sp;c.t+=c.v*dt;
    if(c.t>=q.l){c.t-=q.l;const o=nodes[c.b].to.filter(n=>n!==c.a),from=c.b;c.b=o.length?o[ri(o.length)]:c.a;c.a=from;}
    q=lane(c);const k=Math.min(1,dt*7);c.x+=(q.x-c.x)*k;c.z+=(q.z-c.z)*k;c.h=turnTo(c.h,Math.atan2(q.fx,q.fz),dt*5);lean(c,dt);
-  }else if(c.v){c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collide(c,c.r);if(Math.abs(c.v)<.3)c.v=0;lean(c,dt);}
+  }else if(c.v){c.v*=Math.pow(.2,dt);c.x+=Math.sin(c.h)*c.v*dt;c.z+=Math.cos(c.h)*c.v*dt;collideVehicle(c,c.r);if(Math.abs(c.v)<.3)c.v=0;lean(c,dt);}
   if(inCar){const gap=c.r+inCar.r-.4,d=dist(c,inCar)||1;if(d<gap){inCar.x=c.x+(inCar.x-c.x)/d*gap;inCar.z=c.z+(inCar.z-c.z)/d*gap;if(Math.abs(inCar.v)>14){heat(1);tone(100,.25,'sawtooth',.18,50);}inCar.v*=.7;}}
  }
  for(const p of people){
@@ -250,14 +282,14 @@ function render(time,dt){
  for(const c of cars)if(see(c,300))shadow(c.x,c.z,c.r,1.1);
  for(const c of cops)shadow(c.x,c.z,2.1);
  for(const p of people)if(see(p,170))shadow(p.x,p.z,.55);
- if(!inCar)shadow(player.x,player.z,.55);
+ if(!inCar)shadow(player.x,player.z,.55,1/(1+player.y*.28));
  for(const q of animals)if(see(q,300))shadow(q.x,q.z,SPEC[q.k].L*.4);
  gl.disable(gl.POLYGON_OFFSET_FILL);
- for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,0,c.z,c.h,c.pitch,c.roll);
+ for(const c of cars)if(see(c,300))draw(carMesh(c.type,c.col),c.x,c.susp,c.z,c.h,c.pitch,c.roll);
  const flash=Math.floor(time*6)%2;
- for(const c of cops){draw(carMesh('sedan',c.col),c.x,0,c.z,c.h,c.pitch,c.roll);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4);}
+ for(const c of cops){draw(carMesh('sedan',c.col),c.x,c.susp,c.z,c.h,c.pitch,c.roll);child(flash?RED:DARK,c,c.h,-.45,2.42,-.4,0,0,1,c.susp);child(flash?DARK:BLUE,c,c.h,.45,2.42,-.4,0,0,1,c.susp);}
  for(const p of people)if(see(p,170))drawMan(p);
- if(!inCar)drawMan(player);
+ if(!inCar)drawMan(player,player.y);
  for(const q of animals)if(see(q,300))drawAnimal(q,time);
  for(const b of birds){const x=b.x+Math.cos(b.a)*b.r,z=b.z+Math.sin(b.a)*b.r;if(!see({x,z},350))continue;const y=b.y+Math.sin(time+b.p),hd=Math.atan2(-Math.sin(b.a),Math.cos(b.a)),fl=Math.sin(time*9+b.p)*.6,o={x,z};
   draw(birdBody,x,y,z,hd);child(WL,o,hd,0,y,0,0,-fl);child(WR,o,hd,0,y,0,0,fl);}
