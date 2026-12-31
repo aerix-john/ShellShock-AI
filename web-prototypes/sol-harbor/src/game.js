@@ -304,6 +304,11 @@ function render(time,dt){
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
  if(weather==='rain')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
+ // Small lake boats rise and fall with the same computed water surface.
+ for(const b of floatBoats)if(see(b,260)){
+  const bob=waterHeightAt(b.x,b.z,wind.phase,wind.x,wind.z,weather==='rain')-.145;
+  draw(b.m,0,bob+Math.sin(time*.7+b.phase)*.012,0);
+ }
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
  for(const c of cars)if(see(c,300))shadow(c.x,c.z,c.r,1.1);
  for(const c of cops)shadow(c.x,c.z,2.1);
