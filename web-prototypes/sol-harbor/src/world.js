@@ -40,11 +40,11 @@ box(land,-170,-.06,135,176,.2,146,0xd9c28a);box(land,-170,0,135,160,.2,130,0x2a9
 const isWater=(x,z)=>x>LAKE[0]+.5&&x<LAKE[2]-.5&&z>LAKE[1]+.5&&z<LAKE[3]-.5;
 function surfaceAt(x,z,wetness=0){
  const wet=Math.max(0,Math.min(1,wetness));
- if(isWater(x,z))return{kind:'water',grip:.2,drive:.22,drag:.8,roughness:.015};
- if(onRoad(x,z,7))return{kind:'asphalt',grip:1-wet*.42,drive:1,drag:.055+wet*.16,roughness:.012};
+ if(isWater(x,z))return{kind:'water',grip:.2,drive:.24,maxSpeed:.28,drag:.12,roughness:.015};
+ if(onRoad(x,z,7))return{kind:'asphalt',grip:1-wet*.42,drive:1,maxSpeed:1,drag:.055+wet*.16,roughness:.012};
  const sand=z>500||(x>425&&x<800&&z>-315&&z<-25);
- if(sand)return{kind:'sand',grip:.55-wet*.12,drive:.55,drag:.3+wet*.18,roughness:.12};
- return{kind:'grass',grip:.7-wet*.16,drive:.72,drag:.2+wet*.16,roughness:.075};
+ if(sand)return{kind:'sand',grip:.55-wet*.12,drive:.55,maxSpeed:.76,drag:.3+wet*.18,roughness:.12};
+ return{kind:'grass',grip:.7-wet*.16,drive:.72,maxSpeed:.82,drag:.2+wet*.16,roughness:.075};
 }
 function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
  const speed=Math.hypot(wx,wz),dx=speed>.01?wx/speed:.8,dz=speed>.01?wz/speed:-.6;
