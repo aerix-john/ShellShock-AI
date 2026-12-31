@@ -18,7 +18,7 @@ function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+
 let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
 let jumpHeld=false;
-let weather='clear',weatherT=38,lightningFlash=0,lightningT=8,thunderT=-1;
+let weather='clear',weatherT=38,lightningFlash=0,lightningT=8,thunderT=-1,surfaceWetness=0;
 // Environmental wind: a slowly shifting prevailing breeze plus layered gusts.
 // Values are world-space metres/second and are shared by vehicles, pedestrians,
 // wildlife, precipitation and ambience.
@@ -175,6 +175,8 @@ function update(dt){
   shakeT=Math.max(shakeT,.16);shakeMag=Math.max(shakeMag,.16);
  }
  if(thunderT>=0){thunderT-=dt;if(thunderT<0)thunder();}
+ const wetRate=weather==='storm'?.42:weather==='rain'?.2:-.025;
+ surfaceWetness=Math.max(0,Math.min(1,surfaceWetness+wetRate*dt));
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',wet=isWater(c.x,c.z),top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*(wet ? .28 : 1),acc=(c.type==='sports'?22:heavy?11:17)*(wet ? .24 : 1);
   const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
@@ -307,7 +309,7 @@ function render(time,dt){
  const proj=[t/asp,0,0,0,0,t,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
  gl.uniformMatrix4fv(U.vp,false,mul(proj,view));gl.uniform3fv(U.eye,shakeEye);
  const ang=(clockT-6)/12*Math.PI,sd=[Math.cos(ang)*.75,Math.sin(ang),-.45],sl=Math.hypot(...sd),sun=sd.map(v=>v/sl);
- gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);gl.uniform1f(U.lightning,lightningFlash);
+ gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);gl.uniform1f(U.lightning,lightningFlash);gl.uniform1f(U.wetness,surfaceWetness);
  draw(sun[1]>-.1?SUN:MOON,shakeEye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,shakeEye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
  draw(landMesh,0,0,0);
  updateLakeWater(wind.phase,wind.x,wind.z,weather!=='clear');
