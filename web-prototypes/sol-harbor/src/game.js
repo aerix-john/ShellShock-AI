@@ -18,7 +18,7 @@ function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+
 let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
 let jumpHeld=false;
-let weather='clear',weatherT=38;
+let weather='clear',weatherT=38,lightningFlash=0,lightningT=8,thunderT=-1;
 // Environmental wind: a slowly shifting prevailing breeze plus layered gusts.
 // Values are world-space metres/second and are shared by vehicles, pedestrians,
 // wildlife, precipitation and ambience.
@@ -29,7 +29,7 @@ function updateWind(dt,time){
  const gustWave=Math.max(0,Math.sin(time*.43+1.1));
  wind.gust+=(gustWave-wind.gust)*Math.min(1,dt*(gustWave>wind.gust?1.7:.55));
  const direction=.16*Math.sin(time*.035)+.07*Math.sin(time*.11);
- const strength=Math.max(.25,wind.target+wind.gust*3.2+(weather==='rain'?1.1:0));
+ const storm=weather==='storm',strength=Math.max(.25,wind.target+wind.gust*(storm?5:3.2)+(weather==='rain'?1.1:storm?3.4:0));
  wind.x=Math.cos(direction)*strength;
  wind.z=Math.sin(direction)*strength-.35;
  wind.speed=Math.hypot(wind.x,wind.z);
@@ -56,12 +56,13 @@ function tone(f,dur,type='sine',vol=.15,to=f,delay=0){if(!ac)return;const t=ac.c
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05);}
 const coin=()=>{tone(880,.12,'square',.08);tone(1320,.25,'square',.08,1320,.1);};
 const screech=()=>tone(1500+Math.random()*300,.28,'sawtooth',.045,650);
+function thunder(){tone(58,2.1,'sawtooth',.13,26);tone(42,2.8,'triangle',.08,20,.25);tone(95,1.5,'sine',.06,32,.55);}
 const CALL={cow:()=>tone(150,1.1,'sawtooth',.12,95),goat:()=>{for(let i=0;i<4;i++)tone(520,.09,'sawtooth',.07,430,i*.1);},dog:()=>{tone(420,.12,'square',.1,200);tone(420,.12,'square',.1,200,.22);},
  elephant:()=>tone(260,1,'sawtooth',.13,640),zebra:()=>{for(let i=0;i<3;i++)tone(700,.14,'square',.05,380,i*.16);},giraffe:()=>tone(90,.8,'sine',.12,80)};
 function ambience(dt,me){if(!ac)return;const t=ac.currentTime,day=daylight();
  engG.gain.setTargetAtTime(inCar?.09:0,t,.1);engine.frequency.setTargetAtTime(45+(inCar?Math.abs(inCar.v)%13*7+Math.abs(inCar.v)*1.6:0),t,.08);
  const c=cops.length?Math.min(...cops.map(c=>dist(c,me))):1e9;sirG.gain.setTargetAtTime(c<200?.1*(1-c/200):0,t,.1);siren.frequency.setTargetAtTime(Math.floor(t*2.2)%2?950:700,t,.05);
- windG.gain.setTargetAtTime(.025+wind.speed*.009+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0)+(weather==='rain'?.07:0),t,.3);
+ windG.gain.setTargetAtTime(.025+wind.speed*.009+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0)+(weather==='rain'?.07:weather==='storm'?.15:0),t,.3);
  ambT-=dt;if(ambT<=0){ambT=.6+Math.random()*2.4;const city=me.x>0&&me.x<MAX&&me.z>0&&me.z<MAX;
   if(day>.5){const f=2200+Math.random()*1600;for(let i=0;i<3;i++)tone(f,.08,'sine',city?.02:.05,f*1.3,i*.11);}
   else for(let i=0;i<5;i++)tone(4300,.03,'sine',.03,4300,i*.06);
@@ -150,7 +151,7 @@ function update(dt){
  // Gravity acts in air; water buoyancy and damping pull the character toward
  // the animated surface instead of treating the lake as ordinary ground.
  if(player.swimming&&!inCar){
-  const surface=waterHeightAt(player.x,player.z,wind.phase,wind.x,wind.z,weather==='rain');
+  const surface=waterHeightAt(player.x,player.z,wind.phase,wind.x,wind.z,weather!=='clear');
   player.vy+=(surface-player.y)*14*dt-player.vy*4.6*dt;
   player.vy=Math.max(-3,Math.min(3,player.vy));player.y=Math.max(0,player.y+player.vy*dt);
   player.grounded=false;
@@ -163,13 +164,20 @@ function update(dt){
  player.landImpact=Math.max(0,player.landImpact-dt*2.8);updateWind(dt,clockT* Math.PI/12);
  weatherT-=dt;
  if(weatherT<=0){
-  weather=weather==='clear'?'rain':'clear';
-  weatherT=weather==='rain'?28+Math.random()*24:55+Math.random()*75;
-  say(weather==='rain'?'A tropical rain shower is moving in.':'The rain is clearing over Sol Harbor.');
+  weather=weather==='clear'?'rain':weather==='rain'?(Math.random()<.48?'storm':'clear'):'clear';
+  weatherT=weather==='clear'?55+Math.random()*75:weather==='rain'?35+Math.random()*45:24+Math.random()*32;
+  say(weather==='rain'?'A tropical rain shower is moving in.':weather==='storm'?'A thunderstorm is building over Sol Harbor.':'The storm is clearing over Sol Harbor.');
  }
+ lightningFlash=Math.max(0,lightningFlash-dt*3.2);
+ lightningT-=dt;
+ if(weather==='storm'&&lightningT<=0){
+  lightningFlash=1;lightningT=4+Math.random()*10;thunderT=1.1+Math.random()*2.1;
+  shakeT=Math.max(shakeT,.16);shakeMag=Math.max(shakeMag,.16);
+ }
+ if(thunderT>=0){thunderT-=dt;if(thunderT<0)thunder();}
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',wet=isWater(c.x,c.z),top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*(wet ? .28 : 1),acc=(c.type==='sports'?22:heavy?11:17)*(wet ? .24 : 1);
-  const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather==='rain'):0;
+  const surface=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
   c.waterY+=(surface-c.waterY)*Math.min(1,dt*(wet?4:2.2));
   const speed=Math.abs(c.v),forward=c.v>=0;
   // Crosswind pushes broadside vehicles more than streamlined sports cars.
@@ -218,7 +226,7 @@ function update(dt){
  if(talking&&(talkT<=0||dist(talking,player)>12)){talking=null;$('talk').hidden=true;}
  for(const c of cars){
   if(c!==inCar){
-   const afloat=isWater(c.x,c.z),surface=afloat?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather==='rain'):0;
+   const afloat=isWater(c.x,c.z),surface=afloat?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
    c.waterY+=(surface-c.waterY)*Math.min(1,dt*(afloat?4:2.2));
   }
   if(c===inCar)continue;
@@ -283,7 +291,7 @@ let eye=null;
 function render(time,dt){
  const dpr=Math.min(devicePixelRatio||1,1.5),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
- const day=daylight(),dusk=Math.max(0,1-Math.abs(day-.45)*2.2),sky=mix(mix([.05,.07,.18],[.55,.78,.95],day),[.98,.58,.45],dusk*.85);
+ const day=daylight(),dusk=Math.max(0,1-Math.abs(day-.45)*2.2),baseSky=mix(mix([.05,.07,.18],[.55,.78,.95],day),[.98,.58,.45],dusk*.85),sky=mix(baseSky,[.78,.84,1],lightningFlash*.72);
  gl.viewport(0,0,w,h);gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
  const me=inCar||player,yaw=me.h+camOff,back=inCar?12+inCar.r*1.5+Math.abs(inCar.v)*.12:8.5,up=inCar?4.5+inCar.r:4.6-player.landImpact*.35;
  let want=[me.x-Math.sin(yaw)*back,up,me.z-Math.cos(yaw)*back];
@@ -299,18 +307,18 @@ function render(time,dt){
  const proj=[t/asp,0,0,0,0,t,0,0,0,0,(fr+nr)/(nr-fr),-1,0,0,2*fr*nr/(nr-fr),0];
  gl.uniformMatrix4fv(U.vp,false,mul(proj,view));gl.uniform3fv(U.eye,shakeEye);
  const ang=(clockT-6)/12*Math.PI,sd=[Math.cos(ang)*.75,Math.sin(ang),-.45],sl=Math.hypot(...sd),sun=sd.map(v=>v/sl);
- gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);
+ gl.uniform3fv(U.sun,sun[1]>0?sun:[.3,.8,.4]);gl.uniform3fv(U.sky,sky);gl.uniform1f(U.day,day);gl.uniform1f(U.lightning,lightningFlash);
  draw(sun[1]>-.1?SUN:MOON,shakeEye[0]+(sun[1]>-.1?sun[0]:-sun[0])*900,Math.abs(sun[1])*900,shakeEye[2]+(sun[1]>-.1?sun[2]:-.4)*900);
  draw(landMesh,0,0,0);
- updateLakeWater(wind.phase,wind.x,wind.z,weather==='rain');
+ updateLakeWater(wind.phase,wind.x,wind.z,weather!=='clear');
  draw(WATER_MESH,0,0,0);
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
- if(weather==='rain')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
+ if(weather!=='clear')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
  // Small lake boats rise and fall with the same computed water surface.
  for(const b of floatBoats)if(see(b,260)){
-  const bob=waterHeightAt(b.x,b.z,wind.phase,wind.x,wind.z,weather==='rain')-WATER_BASE;
+  const bob=waterHeightAt(b.x,b.z,wind.phase,wind.x,wind.z,weather!=='clear')-WATER_BASE;
   draw(b.m,0,bob+Math.sin(time*.7+b.phase)*.012,0);
  }
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
@@ -351,7 +359,13 @@ function hud(){
  $('cash').textContent='$'+cash;$('stars').textContent=wanted?'★'.repeat(wanted)+'☆'.repeat(5-wanted):'';
  $('speed').textContent=inCar?Math.round(Math.abs(inCar.v)*4)+' km/h':'On foot';
  $('clock').textContent=String(clockT|0).padStart(2,'0')+':'+String((clockT%1*6|0)*10).padStart(2,'0');
- $('goal').textContent=(job?'Deliver the package: '+Math.ceil(job.t)+'s, $'+job.pay:wanted?'Escape the police or reach the green paint shop':fav?'Favour: go to '+fav.to.n:'Yellow beacon: a job. People with pink gems have stories.')+' · Stories '+heard.size+'/'+people.length;
+ $('goal').textContent=(job?'Deliver the package: '+Math.ceil(job.t)+'s, 
+ const p=!inCar&&!talking&&nearPerson();$('hint').textContent=p?'Press T to talk to '+p.name:'';
+}
+let last=0;
+function loop(ms){const time=ms/1000,dt=Math.min(.05,time-last||.016);last=time;if(playing)update(dt);render(time,dt);hud();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
++job.pay:wanted?'Escape the police or reach the green paint shop':fav?'Favour: go to '+fav.to.n:'Yellow beacon: a job. People with pink gems have stories.')+' · Stories '+heard.size+'/'+people.length+' · '+weather.toUpperCase()+' · Wind '+wind.speed.toFixed(1)+' m/s';
  const p=!inCar&&!talking&&nearPerson();$('hint').textContent=p?'Press T to talk to '+p.name:'';
 }
 let last=0;
