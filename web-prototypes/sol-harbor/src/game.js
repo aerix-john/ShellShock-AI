@@ -17,6 +17,7 @@ function corner(p){const c=[[0,0],[p.w,0],[p.w,p.d],[0,p.d]][p.s%4];return[p.x0+
 
 let inCar=null,cash=0,wanted=0,calm=0,bust=0,job=null,fav=null,cops=[],playing=false,camOff=0,dragT=0,msgT=0,cool=0,talkT=0,talking=null,clockT=9.5,route=null,routeT=0,bigMap=false,screechT=0,shakeT=0,shakeMag=0;
 const heard=new Set(),done=new Set();
+let weather='clear',weatherT=38;
 try{const s=JSON.parse(localStorage.getItem('solharbor2'))||{};cash=s.cash||+localStorage.getItem('solcash')||0;(s.heard||[]).forEach(i=>heard.add(i));(s.done||[]).forEach(i=>done.add(i));}catch(e){}
 const save=()=>{try{localStorage.setItem('solharbor2',JSON.stringify({cash,heard:[...heard],done:[...done]}))}catch(e){}};
 const shop={x:6*P,z:5*P+30};
@@ -44,7 +45,7 @@ const CALL={cow:()=>tone(150,1.1,'sawtooth',.12,95),goat:()=>{for(let i=0;i<4;i+
 function ambience(dt,me){if(!ac)return;const t=ac.currentTime,day=daylight();
  engG.gain.setTargetAtTime(inCar?.09:0,t,.1);engine.frequency.setTargetAtTime(45+(inCar?Math.abs(inCar.v)%13*7+Math.abs(inCar.v)*1.6:0),t,.08);
  const c=cops.length?Math.min(...cops.map(c=>dist(c,me))):1e9;sirG.gain.setTargetAtTime(c<200?.1*(1-c/200):0,t,.1);siren.frequency.setTargetAtTime(Math.floor(t*2.2)%2?950:700,t,.05);
- windG.gain.setTargetAtTime(.04+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0),t,.3);
+ windG.gain.setTargetAtTime(.04+(inCar?Math.abs(inCar.v)*.004:0)+(me.z>470?.12+.08*Math.sin(t*.8):0)+(weather==='rain'?.06:0),t,.3);
  ambT-=dt;if(ambT<=0){ambT=.6+Math.random()*2.4;const city=me.x>0&&me.x<MAX&&me.z>0&&me.z<MAX;
   if(day>.5){const f=2200+Math.random()*1600;for(let i=0;i<3;i++)tone(f,.08,'sine',city?.02:.05,f*1.3,i*.11);}
   else for(let i=0;i<5;i++)tone(4300,.03,'sine',.03,4300,i*.06);
@@ -106,6 +107,12 @@ $('go').onclick=()=>{$('start').style.display='none';playing=true;startSound();i
 function update(dt){
  const turn=(K.left?1:0)-(K.right?1:0),gas=(K.up?1:0)-(K.down?1:0);
  cool-=dt;msgT-=dt;talkT-=dt;if(msgT<=0)$('msg').style.opacity=0;clockT=(clockT+dt/30)%24;
+ weatherT-=dt;
+ if(weatherT<=0){
+  weather=weather==='clear'?'rain':'clear';
+  weatherT=weather==='rain'?28+Math.random()*24:55+Math.random()*75;
+  say(weather==='rain'?'A tropical rain shower is moving in.':'The rain is clearing over Sol Harbor.');
+ }
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1),acc=c.type==='sports'?22:heavy?11:17;
   const speed=Math.abs(c.v),forward=c.v>=0;
@@ -209,6 +216,7 @@ function render(time,dt){
  draw(landMesh,0,0,0);
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
+ if(weather==='rain')draw(rainMesh,me.x,0,me.z,Math.sin(time*.32)*.1);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-4);
  for(const c of cars)if(see(c,300))shadow(c.x,c.z,c.r,1.1);
