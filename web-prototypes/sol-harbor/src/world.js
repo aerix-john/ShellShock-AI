@@ -38,6 +38,14 @@ box(land,-170,-.06,135,176,.2,146,0xd9c28a);box(land,-170,0,135,160,.2,130,0x2a9
 // The lake surface is a small deforming triangle grid. Its height field combines
 // wind-aligned swells, crossing ripples and extra rain impacts.
 const isWater=(x,z)=>x>LAKE[0]+.5&&x<LAKE[2]-.5&&z>LAKE[1]+.5&&z<LAKE[3]-.5;
+function surfaceAt(x,z,wetness=0){
+ const wet=Math.max(0,Math.min(1,wetness));
+ if(isWater(x,z))return{kind:'water',grip:.2,drive:.22,drag:.8,roughness:.015};
+ if(onRoad(x,z,7))return{kind:'asphalt',grip:1-wet*.42,drive:1,drag:.055+wet*.16,roughness:.012};
+ const sand=z>500||(x>425&&x<800&&z>-315&&z<-25);
+ if(sand)return{kind:'sand',grip:.55-wet*.12,drive:.55,drag:.3+wet*.18,roughness:.12};
+ return{kind:'grass',grip:.7-wet*.16,drive:.72,drag:.2+wet*.16,roughness:.075};
+}
 function waterHeightAt(x,z,time,wx=0,wz=0,rain=false){
  const speed=Math.hypot(wx,wz),dx=speed>.01?wx/speed:.8,dz=speed>.01?wz/speed:-.6;
  const swell=(x*dx+z*dz)*.105-time*(.95+speed*.07);
@@ -77,11 +85,11 @@ for(const q of nodes){const a=chunk(q.x,q.z);box(a,q.x,.1,q.z,13.9,.03,13.9,0x38
  if(q.x>=0&&q.x<=MAX&&q.z>=0&&q.z<=MAX)for(const o of q.to){const dx=Math.sign(nodes[o].x-q.x),dz=Math.sign(nodes[o].z-q.z);for(let k=-5;k<=5;k+=2)box(a,q.x+dx*9+(dz?k:0),.11,q.z+dz*9+(dx?k:0),dx?2.6:1,.03,dz?2.6:1,0xe8e8e0);}}
 
 // props
-function tree(x,z,s=1,col){const a=chunk(x,z);groundShadow(a,x,z,1.8*s,1.6*s);cyl(a,x,1.5*s,z,.45*s,.3*s,3*s,0x70482f,6);const c=col||pick([0x3f8f4d,0x4aa35a,0x2f7a47]);ball(a,x,4*s,z,2.2*s,2*s,2.2*s,c,7);ball(a,x+.9*s,5*s,z+.4*s,1.4*s,1.3*s,1.4*s,c,6);solid(x-.5,z-.5,x+.5,z+.5);}
-function palm(x,z){const a=chunk(x,z);for(let k=0;k<5;k++)cyl(a,x+k*k*.05,.7+k*1.35,z,.42-k*.04,.38-k*.04,1.4,0x9a6b45,6);
- for(let k=0;k<7;k++){const t=k/7*6.283,c=Math.cos(t),s=Math.sin(t),g=rgb(0x2faa62),o=[x+1,7,z],tip=[o[0]+c*3.6,6.1,o[2]+s*3.6],l=[o[0]+c*1.8-s*.7,7.6,o[2]+s*1.8+c*.7],r=[o[0]+c*1.8+s*.7,7.6,o[2]+s*1.8-c*.7];tri(a,o,l,tip,g,0);tri(a,o,tip,r,g,0);}
+function tree(x,z,s=1,col){const a=chunk(x,z);groundShadow(a,x,z,1.8*s,1.6*s);cyl(a,x,1.5*s,z,.45*s,.3*s,3*s,0x70482f,6,1,7);const c=col||pick([0x3f8f4d,0x4aa35a,0x2f7a47]);ball(a,x,4*s,z,2.2*s,2*s,2.2*s,c,7,6);ball(a,x+.9*s,5*s,z+.4*s,1.4*s,1.3*s,1.4*s,c,6,6);solid(x-.5,z-.5,x+.5,z+.5);}
+function palm(x,z){const a=chunk(x,z);for(let k=0;k<5;k++)cyl(a,x+k*k*.05,.7+k*1.35,z,.42-k*.04,.38-k*.04,1.4,0x9a6b45,6,1,7);
+ for(let k=0;k<7;k++){const t=k/7*6.283,c=Math.cos(t),s=Math.sin(t),g=rgb(0x2faa62),o=[x+1,7,z],tip=[o[0]+c*3.6,6.1,o[2]+s*3.6],l=[o[0]+c*1.8-s*.7,7.6,o[2]+s*1.8+c*.7],r=[o[0]+c*1.8+s*.7,7.6,o[2]+s*1.8-c*.7];tri(a,o,l,tip,g,6);tri(a,o,tip,r,g,6);}
  solid(x-.5,z-.5,x+.5,z+.5);}
-function acacia(x,z){const a=chunk(x,z);groundShadow(a,x,z+1,3.2,2.8);cyl(a,x,2.6,z,.5,.3,5.2,0x6b4a30,6);ball(a,x,5.8,z,4.6,1,4.6,0x6f8f3a,9);ball(a,x+1.5,6.6,z-1,2.6,.8,2.6,0x7c9a40,7);solid(x-.5,z-.5,x+.5,z+.5);}
+function acacia(x,z){const a=chunk(x,z);groundShadow(a,x,z+1,3.2,2.8);cyl(a,x,2.6,z,.5,.3,5.2,0x6b4a30,6,1,7);ball(a,x,5.8,z,4.6,1,4.6,0x6f8f3a,9,6);ball(a,x+1.5,6.6,z-1,2.6,.8,2.6,0x7c9a40,7,6);solid(x-.5,z-.5,x+.5,z+.5);}
 function lamp(x,z){const a=chunk(x,z);cyl(a,x,3,z,.16,.12,6,0x2c2f3a,5);ball(a,x,6.2,z,.45,.35,.45,0xffe9a8,6,2);solid(x-.2,z-.2,x+.2,z+.2);}
 function tower(x,z,w,h){const a=chunk(x,z),col=pick([0x87a3c0,0xc0c7d2,0x76b8ae,0xd2a98d,0x8d84b5,0x5c729a,0xaab0bb,0x93988f]);
  groundShadow(a,x,z+w*.55,w*.72,w*.58);box(a,x,2.5,z,w+2,5,w+2,0x4a4860);box(a,x,3,z,w+2.1,1.6,w+2.1,0xffd38a,2);
