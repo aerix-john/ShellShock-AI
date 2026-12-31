@@ -177,6 +177,7 @@ function update(dt){
  if(thunderT>=0){thunderT-=dt;if(thunderT<0)thunder();}
  const wetRate=weather==='storm'?.42:weather==='rain'?.2:-.025;
  surfaceWetness=Math.max(0,Math.min(1,surfaceWetness+wetRate*dt));
+ updateDebris(dt,wind.x,wind.z,weather==='storm');
  let me=player;
  if(inCar){const c=me=inCar,heavy=c.type==='bus'||c.type==='matatu',surface=surfaceAt(c.x,c.z,surfaceWetness),wet=surface.kind==='water',top=(c.type==='sports'?40:heavy?24:32)*(K.boost?1.35:1)*surface.maxSpeed,acc=(c.type==='sports'?22:heavy?11:17)*surface.drive;
   const waterLevel=wet?waterHeightAt(c.x,c.z,wind.phase,wind.x,wind.z,weather!=='clear'):0;
@@ -318,6 +319,7 @@ function render(time,dt){
  for(const s of statics)if(Math.hypot(s.x-me.x,s.z-me.z)<520)draw(s.m,0,0,0);
  for(const c of clouds)draw(cloud,((c.x+time*2+700)%1900)-700,c.y,c.z);
  if(weather!=='clear')draw(rainMesh,me.x,0,me.z,Math.atan2(wind.x,wind.z)*.16+Math.sin(time*.32)*.035);
+ draw(DEBRIS_MESH,me.x,0,me.z);
  const see=(o,d)=>Math.abs(o.x-me.x)<d&&Math.abs(o.z-me.z)<d;
  // Small lake boats rise and fall with the same computed water surface.
  for(const b of floatBoats)if(see(b,260)){
